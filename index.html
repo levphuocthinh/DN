@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hồi Ức Đà Nẵng — Chương 1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Be+Vietnam+Pro:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="gameWrapper">
+    <!-- Canvas nội bộ 640x384 (20x12 ô chuẩn 32x32), phóng nét lên 960x576 -->
+    <canvas id="gameCanvas" width="640" height="384"></canvas>
+
+    <!-- Màn hình chuyển cảnh đen -->
+    <div id="fadeOverlay"></div>
+
+    <!-- Màn hình tiêu đề -->
+    <div id="titleScreen" class="overlay-screen">
+      <div class="title-card" id="titleMenuCard">
+        <div class="title-badge">CHƯƠNG 1 • MỐC 1 • ĐÀ NẴNG</div>
+        <h1 class="game-title">HỒI ỨC<br />ĐÀ NẴNG</h1>
+        <p class="game-subtitle">
+          Từ con kiệt nhỏ đường Nguyễn Thị Minh Khai đến năm học lớp 9 tại THCS Nguyễn Huệ.<br />
+          Tự lập, ôn thi lớp 10 và khám phá những câu chuyện của thành phố bên sông Hàn.
+        </p>
+        <div class="title-buttons">
+          <button id="btnNewGame" class="btn-primary">▶ Bắt đầu mới</button>
+          <button id="btnContinue" class="btn-secondary hidden">↻ Tiếp tục</button>
+        </div>
+        <div class="controls-hint">
+          <span><b>WASD / Mũi tên</b>: Di chuyển</span>
+          <span><b>Shift</b>: Chạy nhanh</span>
+          <span><b>Space / Enter / E</b>: Tương tác</span>
+          <span><b>I</b>: Túi đồ & Ghi chú</span>
+          <span><b>M</b>: Âm thanh</span>
+        </div>
+      </div>
+
+      <!-- Khung nhập tên nhân vật khi chọn Bắt đầu mới -->
+      <div class="title-card hidden" id="nameInputCard">
+        <div class="title-badge">TẠO NHÂN VẬT • HỌC SINH LỚP 9</div>
+        <h2 class="name-title">Bạn tên là gì?</h2>
+        <p class="game-subtitle" style="margin-bottom: 18px;">
+          Nhập tên học sinh của bạn (mọi nhân vật trong game sẽ gọi bạn bằng tên này).
+        </p>
+        <div class="name-form">
+          <input
+            id="playerNameInput"
+            type="text"
+            maxlength="16"
+            placeholder="Ví dụ: Minh, An, Khang, Vy..."
+            autocomplete="off"
+          />
+        </div>
+        <div class="title-buttons" style="margin-top: 18px; margin-bottom: 0;">
+          <button id="btnConfirmName" class="btn-primary">▶ Vào con hẻm</button>
+          <button id="btnBackTitle" class="btn-secondary">← Quay lại</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HUD khi đang đi trên bản đồ -->
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <div id="locationName" class="hud-pill location-pill">Nhà Trong Hẻm Nguyễn Thị Minh Khai</div>
+        <div id="questBanner" class="hud-pill quest-pill">Mục tiêu: Đọc tờ giấy nhắn của Mẹ</div>
+      </div>
+      <div class="hud-right">
+        <div class="hud-pill player-pill">
+          <span id="hudPlayerName">Minh</span>
+          <span class="pill-sep">•</span>
+          <span id="hudMoney" class="money-val">30.000đ</span>
+        </div>
+        <button id="btnInventory" class="hud-btn" title="Túi đồ & Ghi chú (I)">🎒 Túi (I)</button>
+        <button id="btnSave" class="hud-btn" title="Lưu game">💾 Lưu</button>
+        <button id="btnMute" class="hud-btn" title="Bật/Tắt âm thanh (M)">🔊</button>
+      </div>
+    </div>
+
+    <!-- Thông báo nhỏ (Toast) -->
+    <div id="toast" class="hidden"></div>
+
+    <!-- Gợi ý phím tương tác khi đứng gần đồ vật / NPC -->
+    <div id="interactPrompt" class="hidden">Nhấn <b>Space</b> để tương tác</div>
+
+    <!-- Hộp thoại & Lựa chọn -->
+    <div id="dialogueOverlay" class="hidden">
+      <div class="dialogue-box">
+        <div class="dialogue-header">
+          <span id="dialogueSpeaker" class="speaker-name">Ghi chú</span>
+          <span id="dialogueHint" class="dialogue-hint">Space / Click để tiếp tục ▾</span>
+        </div>
+        <div id="dialogueText" class="dialogue-text"></div>
+        <div id="choiceContainer" class="choice-container hidden"></div>
+      </div>
+    </div>
+
+    <!-- Bảng Túi đồ, Chỉ số & Nhật ký -->
+    <div id="inventoryModal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>🎒 Ba Lô & Nhật Ký — <span id="invPlayerName">Minh</span></h2>
+          <button id="btnCloseInventory" class="btn-close">✕</button>
+        </div>
+        <div class="modal-grid">
+          <div class="modal-section">
+            <h3>Chỉ số học sinh (Chương 1)</h3>
+            <div class="status-row">
+              <span>📚 Học lực:</span>
+              <b id="invHocLuc">50 / 100</b>
+            </div>
+            <div class="status-row">
+              <span>💪 Thể lực:</span>
+              <b id="invTheLuc">85 / 100</b>
+            </div>
+            <div class="status-row">
+              <span>✨ Tinh thần:</span>
+              <b id="invTinhThan">80 / 100</b>
+            </div>
+            <div class="status-row">
+              <span>💵 Tiền tiêu vặt:</span>
+              <b id="invMoney">30.000đ</b>
+            </div>
+            <h3 style="margin-top: 14px;">Mục tiêu hiện tại</h3>
+            <div id="invQuestDetail" class="quest-detail"></div>
+          </div>
+          <div class="modal-section">
+            <h3>Vật phẩm trong ba lô (Click để dùng)</h3>
+            <div id="inventoryList" class="item-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dữ liệu nội dung tách riêng khỏi code -->
+  <script src="data/config.js"></script>
+  <script src="data/items.js"></script>
+  <script src="data/maps.js"></script>
+  <script src="data/dialogues.js"></script>
+  <script src="data/quests.js"></script>
+
+  <!-- Code lõi trò chơi -->
+  <script src="js/assets.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/engine.js"></script>
+</body>
+</html>

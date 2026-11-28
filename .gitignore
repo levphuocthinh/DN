@@ -1,0 +1,10 @@
+# Hệ điều hành & trình soạn thảo
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+
+# Phụ thuộc tạm thời (nếu có)
+node_modules/
+*.log
