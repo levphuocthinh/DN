@@ -21,7 +21,7 @@
       mapId: 'home',
       player: {
         x: 4 * TILE_SIZE,
-        y: 3 * TILE_SIZE,
+        y: 5 * TILE_SIZE,
         dir: 'down',
         walkPhase: 0
       },
@@ -61,6 +61,10 @@
       if (npc.px === undefined) {
         npc.px = npc.x * TILE_SIZE;
         npc.py = npc.y * TILE_SIZE;
+      }
+      if (npc.urgentTimer && npc.urgentTimer > 0) {
+        npc.urgentTimer = Math.max(0, npc.urgentTimer - dt);
+        if (npc.urgentTimer <= 0) npc.urgentBark = null;
       }
       if (!npc.patrol || npc.patrol.length < 2) continue;
 
@@ -140,7 +144,7 @@
             state.player.y = 4 * TILE_SIZE;
           } else {
             state.player.x = 4 * TILE_SIZE;
-            state.player.y = 3 * TILE_SIZE;
+            state.player.y = 5 * TILE_SIZE;
           }
         }
         initMapNpcs(state.mapId);
@@ -220,7 +224,8 @@
         state.flags.visited_alley = true;
       }
 
-      window.GameAudio.playBgm(targetMap === 'home' ? 'home' : 'street');
+      const isCozyHome = targetMap === 'home' || targetMap.startsWith('house_');
+      window.GameAudio.playBgm(isCozyHome ? 'home' : 'street');
       updateHud();
       saveGame(true);
 
@@ -449,6 +454,75 @@
     });
   }
 
+  // Xử lý sự kiện khi người chơi đi ẩu ra ngoài lòng đường bị xe quẹt té ngã & người dân xung quanh hỏi thăm ngẫu nhiên!
+  const CITIZEN_ACCIDENT_REACTIONS = [
+    'Trời đất ơi! Đi đứng cẩn thận chứ con ơi!',
+    'Có sao không cháu?! Ngã đau không, từ từ đứng dậy thôi!',
+    'Ấy chết! Qua đường Quang Trung nhớ ngó đèn đỏ với vạch trắng nghe em!',
+    'Hú hồn chưa! Cũng may bác tài thắng kịp đó con!',
+    'Đi học vội mấy cũng phải ngó trước ngó sau nghe cháu ơi!',
+    'Trầy chân chưa kìa? Lần sau nhớ chờ đèn đỏ rồi hẵng băng qua đường nghen!',
+    'Đường Nguyễn Thị Minh Khai xe đông lắm, coi chừng nghe con!',
+    'Ơn giời không sao! Đứng dậy phủi quần áo đi cháu!'
+  ];
+
+  const DRIVER_REACTIONS = [
+    'Bíp bíp!! Thắng muốn cháy lốp luôn! Em học sinh có sao không?!',
+    'Trời ơi đi ra đường lớn bất ngờ quá vậy em?! Có đau ở đâu không?',
+    'Coi chừng xe kìa cháu ơi! May mà chú chạy chậm thắng kịp!'
+  ];
+
+  function handleTrafficHit(vehicle, lane) {
+    window.GameAudio.playSfx('horn_hit');
+    state.player.knockTimer = 1.35;
+    state.player.invulnTimer = 2.8;
+    state.player.walkPhase = 0;
+    state.screenShake = 1.0;
+    state.stats.theLuc = Math.max(10, (state.stats.theLuc || 80) - 5);
+    updateHud();
+
+    // Đẩy nhẹ nhân vật văng ra khỏi đầu mũi xe về hướng an toàn (không bao giờ kẹt vào tường!)
+    const pushCandidates = lane.axis === 'x'
+      ? [[0, lane.laneTile >= 28 ? 26 : -26], [lane.dir * 22, 0], [0, -24], [0, 24]]
+      : [[lane.laneTile >= 54 ? 26 : -26, 0], [0, lane.dir * 22], [-24, 0], [24, 0]];
+
+    for (const [ox, oy] of pushCandidates) {
+      const tx = state.player.x + ox;
+      const ty = state.player.y + oy;
+      if (!isBlocked(tx, ty)) {
+        state.player.x = tx;
+        state.player.y = ty;
+        break;
+      }
+    }
+
+    // Câu cảm thán tức thì của tài xế ngay tại vị trí xe phanh gấp
+    const driverText = DRIVER_REACTIONS[Math.floor(Math.random() * DRIVER_REACTIONS.length)];
+    window.GameRenderer.addFloatingShout(state.player.x + 16, state.player.y - 34, driverText);
+
+    // Các người dân / học sinh đứng gần hiện trường quay mặt lại hỏi thăm ngẫu nhiên!
+    const map = MAPS[state.mapId];
+    let reactedCount = 0;
+    if (map && map.npcs) {
+      for (const npc of map.npcs) {
+        const nx = npc.px !== undefined ? npc.px : npc.x * TILE_SIZE;
+        const ny = npc.py !== undefined ? npc.py : npc.y * TILE_SIZE;
+        const dist = Math.hypot(state.player.x - nx, state.player.y - ny);
+        if (dist < 320 && reactedCount < 3) {
+          const dx = state.player.x - nx;
+          const dy = state.player.y - ny;
+          npc.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+          npc.urgentBark = CITIZEN_ACCIDENT_REACTIONS[Math.floor(Math.random() * CITIZEN_ACCIDENT_REACTIONS.length)];
+          npc.urgentTimer = 4.2;
+          reactedCount++;
+        }
+      }
+    }
+
+    const randomToast = CITIZEN_ACCIDENT_REACTIONS[Math.floor(Math.random() * CITIZEN_ACCIDENT_REACTIONS.length)];
+    showToast(`⚠️ Cẩn thận xe cộ! "${randomToast}" (-5 Thể lực)`);
+  }
+
   // ===== VÒNG LẶP CHÍNH =====
   let lastTs = performance.now();
 
@@ -456,17 +530,33 @@
     const dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
     const time = ts / 1000;
+    const currentMap = MAPS[state.mapId];
 
-    if (mode === 'overworld' && !transitioning) {
+    if (state.screenShake && state.screenShake > 0) {
+      state.screenShake = Math.max(0, state.screenShake - dt * 2.8);
+    }
+    if (state.player.knockTimer && state.player.knockTimer > 0) {
+      state.player.knockTimer = Math.max(0, state.player.knockTimer - dt);
+    }
+    if (state.player.invulnTimer && state.player.invulnTimer > 0) {
+      state.player.invulnTimer = Math.max(0, state.player.invulnTimer - dt);
+    }
+
+    if (mode === 'overworld' && !transitioning && currentMap) {
       updateNpcs(dt);
+      window.GameRenderer.stepTraffic(currentMap, state, dt, time, handleTrafficHit);
 
+      // Khi đang bị té ngã choáng váng trên đường thì chờ đứng dậy xong mới di chuyển tiếp
+      const canMove = !(state.player.knockTimer && state.player.knockTimer > 0);
       const speed = keys['shift'] ? RUN_SPEED : WALK_SPEED;
       let dx = 0;
       let dy = 0;
-      if (keys['w'] || keys['arrowup']) dy -= 1;
-      if (keys['s'] || keys['arrowdown']) dy += 1;
-      if (keys['a'] || keys['arrowleft']) dx -= 1;
-      if (keys['d'] || keys['arrowright']) dx += 1;
+      if (canMove) {
+        if (keys['w'] || keys['arrowup']) dy -= 1;
+        if (keys['s'] || keys['arrowdown']) dy += 1;
+        if (keys['a'] || keys['arrowleft']) dx -= 1;
+        if (keys['d'] || keys['arrowright']) dx += 1;
+      }
 
       if (dx !== 0 || dy !== 0) {
         const len = Math.hypot(dx, dy);
@@ -482,8 +572,12 @@
         const nextX = state.player.x + dx * speed * dt;
         const nextY = state.player.y + dy * speed * dt;
 
-        if (!isBlocked(nextX, state.player.y)) state.player.x = nextX;
-        if (!isBlocked(state.player.x, nextY)) state.player.y = nextY;
+        if (!isBlocked(nextX, state.player.y) && !window.GameRenderer.isBlockedByVehicle(currentMap, nextX, state.player.y)) {
+          state.player.x = nextX;
+        }
+        if (!isBlocked(state.player.x, nextY) && !window.GameRenderer.isBlockedByVehicle(currentMap, state.player.x, nextY)) {
+          state.player.y = nextY;
+        }
 
         state.player.walkPhase += dt * (keys['shift'] ? 14 : 10);
         stepSfxTimer -= dt;
@@ -496,11 +590,25 @@
         state.player.walkPhase = 0;
       }
 
+      // Hiển thị tên cửa vào Nhà hàng xóm / Cổng trường khi đứng ngay sát bậc thềm portal!
+      let portalHint = null;
+      const pGx = Math.floor((state.player.x + TILE_SIZE / 2) / TILE_SIZE);
+      const pGy = Math.floor((state.player.y + TILE_SIZE / 2) / TILE_SIZE);
+      for (const p of currentMap.portals) {
+        if (Math.abs(p.x - pGx) <= 1 && Math.abs(p.y - pGy) <= 1 && p.label) {
+          portalHint = p.label;
+          break;
+        }
+      }
+
       const nearby = findNearbyTarget();
       const prompt = $('interactPrompt');
       if (nearby) {
         const verb = nearby.isNpc ? 'trò chuyện với' : 'xem';
         prompt.innerHTML = `Nhấn <b>Space</b> để ${verb} <b>${nearby.name}</b>`;
+        prompt.classList.remove('hidden');
+      } else if (portalHint) {
+        prompt.innerHTML = `Bước tiếp để <b>${portalHint}</b>`;
         prompt.classList.remove('hidden');
       } else {
         prompt.classList.add('hidden');
@@ -605,7 +713,8 @@
     mode = 'overworld';
     updateHud();
     window.GameAudio.playSfx('confirm');
-    window.GameAudio.playBgm(state.mapId === 'home' ? 'home' : 'street');
+    const isCozyHome = state.mapId === 'home' || state.mapId.startsWith('house_');
+    window.GameAudio.playBgm(isCozyHome ? 'home' : 'street');
   }
 
   function confirmNewGameWithName() {

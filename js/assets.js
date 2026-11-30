@@ -8,6 +8,29 @@ window.GameAssets = (() => {
   const loaded = {};
 
   const ASSET_MANIFEST = {
+    shutter_balcony: 'assets/neighborhood/shutter-balcony.png',
+    noodle_counter: 'assets/neighborhood/noodle-counter.png',
+    flowering_vine: 'assets/neighborhood/bougainvillea.png',
+    canteen_room: 'assets/canteen/canteen-room.png',
+    canteen_counter: 'assets/canteen/counter.png',
+    canteen_table: 'assets/canteen/lunch-table.png',
+    canteen_bread: 'assets/canteen/banh-mi.png',
+    canteen_milk: 'assets/canteen/sua-dau-nanh.png',
+    library_room: 'assets/library/reading-room.png',
+    library_stacks: 'assets/library/book-stacks.png',
+    archive_cabinet: 'assets/library/archive-cabinet.png',
+    reading_table: 'assets/library/reading-tables.png',
+    school_inlay: 'assets/campus/school-inlay.png',
+    flame_tree: 'assets/campus/flame-tree.png',
+    stone_bench: 'assets/campus/stone-bench.png',
+    recess_students: 'assets/campus/recess-students.png',
+    courtyard_brick: 'assets/campus/courtyard-brick.png',
+    classroom_tile: 'assets/campus/classroom-tile.png',
+    classroom_wall: 'assets/campus/classroom-wall.png',
+    classroom_desk: 'assets/campus/classroom-desk.png',
+    campus_mural: 'assets/campus/river-mural.png',
+    book_marker: 'assets/campus/book-marker.png',
+
     // Bộ LimeZu
     room_builder: 'assets/tilesets/Modern tiles_Free/Interiors_free/32x32/Room_Builder_free_32x32.png',
     interiors: 'assets/tilesets/Modern tiles_Free/Interiors_free/32x32/Interiors_free_32x32.png',
@@ -22,6 +45,9 @@ window.GameAssets = (() => {
     cainos_stone: 'assets/tilesets/Texture/TX Tileset Stone Ground.png',
     cainos_grass: 'assets/tilesets/Texture/TX Tileset Grass.png',
     cainos_struct: 'assets/tilesets/Texture/TX Struct.png',
+
+    // Bộ Kenney Roguelike Modern City (1036 mảnh 16x16: mái hiên sọc, xe đẩy dù, cột đèn cao áp, thùng rác phân loại, nắp cống, sạp hàng, dây phơi đồ, ô tô đỗ...)
+    kenney_city: 'assets/tilesets/Tilemap/tilemap_packed.png',
 
     // Bộ 100 món ăn & đồ uống pixel art (bày lên bàn quán ăn/cà phê & trong nhà)
     food_coffee: 'assets/tilesets/Free_pixel_food_16x16/Icons/coffee_espresso.png',

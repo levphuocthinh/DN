@@ -1,5 +1,15 @@
 // Dữ liệu vật phẩm — dễ thêm đồ ăn Đà Nẵng, sách vở, vật phẩm nhiệm vụ ở các mốc sau
 window.GameItems = {
+  banh_mi_que: {
+    id: 'banh_mi_que', name: 'Bánh mì que pa tê', type: 'food', price: 7000,
+    icon: 'assets/canteen/banh-mi.png', desc: 'Bánh mì que còn nóng, phết pa tê (+10 Thể lực).',
+    effects: { theLuc: 10 }
+  },
+  sua_dau_nanh: {
+    id: 'sua_dau_nanh', name: 'Sữa đậu nành', type: 'food', price: 4000,
+    icon: 'assets/canteen/sua-dau-nanh.png', desc: 'Chai sữa đậu nành mát lạnh (+5 Thể lực, +4 Tinh thần).',
+    effects: { theLuc: 5, tinhThan: 4 }
+  },
   com_me_nau: {
     id: 'com_me_nau',
     name: '🍱 Hộp Thịt Kho & Trứng Mẹ Nấu',

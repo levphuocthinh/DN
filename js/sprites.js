@@ -1,12 +1,11 @@
-// Thư viện Pixel Art chuyên biệt cho Đà Nẵng (tỉ mỉ từng pixel, không còn ô vuông thô):
-// 1. Mặt đường nhựa Đà Nẵng liền mạch 100% (không bị caro sáng-tối), vạch sang đường đúng chiều dọc/ngang + vạch dừng đèn đỏ
-// 2. Xe máy tay ga / xe số Việt Nam (Honda Vision, Wave, SH) 48x40 pixel có yếm cong, đèn pha, biển số, người đội mũ bảo hiểm có kính
-// 3. Ô tô Sedan & Taxi Mai Linh / Taxi Tiên Sa Đà Nẵng 68x40 pixel góc nhìn 2.5D có kính chắn gió, gương chiếu hậu, đèn pha/hậu, bóng đổ mềm
-// 4. Tượng đài Bác Hồ Chí Minh uy nghiêm hiền từ trên bệ đá hoa cương đỏ + Chậu hoa sen/cúc vàng
+// Bộ dựng Sprite Pixel Art 2.5D có chiều sâu, đổ bóng đa lớp & chi tiết sống động:
+// 1. Tượng Bác Hồ Chí Minh uy nghiêm, hiền từ (đổ khối 3 sắc độ, tà áo kaki có nếp gấp tự nhiên)
+// 2. Dàn phương tiện giao thông Đà Nẵng nâng cấp 2.5D có hồn: Xe tay ga/xe số Việt Nam, xe đạp học sinh, Taxi Mai Linh, Taxi Tiên Sa, SUV trắng & Sedan xanh dương (có kính phản chiếu chéo, mâm xe, đèn pha, bóng đổ mềm 2 lớp)
+// 3. Nội thất bếp gia đình Việt Nam (Tủ lạnh 2 ngăn & Hệ kệ bếp inox + nồi cơm điện + bếp đôi)
 window.GameSprites = (() => {
-  const S = 32;
+  const S = window.GameConfig.TILE_SIZE;
 
-  function makeCanvas(w, h) {
+  function makeCanvas(w = S, h = S) {
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
@@ -15,525 +14,600 @@ window.GameSprites = (() => {
     return { c, g };
   }
 
-  function hash(x, y, seed = 1) {
-    let n = (x * 374761393 + y * 668265263 + seed * 1442695041) | 0;
-    n = (n ^ (n >> 13)) * 1274126177;
-    return ((n ^ (n >> 16)) >>> 0) / 4294967295;
-  }
-
   function px(g, x, y, w, h, color) {
     g.fillStyle = color;
-    g.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
+    g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   }
 
-  // ===== 1. MẶT ĐƯỜNG NHỰA ĐÀ NẴNG LIỀN MẠCH (KHÔNG CÒN LỖI Ô CARO SÁNG-TỐI!) =====
-  function buildNhuaDuong(seedVariant) {
-    const { c, g } = makeCanvas(S, S);
-    // Cùng 1 tông màu nhựa đường chuẩn để ghép hàng trăm ô vẫn phẳng mịn liền mạch!
-    px(g, 0, 0, S, S, '#3a3f4b');
-    for (let i = 0; i < 18; i++) {
-      const rx = Math.floor(hash(i, seedVariant, 31) * 31);
-      const ry = Math.floor(hash(seedVariant, i, 37) * 31);
-      px(g, rx, ry, 1, 1, i % 2 === 0 ? '#343944' : '#414754');
+  function drawSoftShadow(g, cx, cy, rx, ry) {
+    g.fillStyle = 'rgba(15, 23, 42, 0.16)';
+    g.beginPath();
+    g.ellipse(cx, cy, rx + 2, ry + 1, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = 'rgba(15, 23, 42, 0.30)';
+    g.beginPath();
+    g.ellipse(cx, cy, rx - 1, Math.max(1.5, ry - 0.5), 0, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  function buildSimpleFloor(base, line) {
+    const { c, g } = makeCanvas();
+    px(g, 0, 0, S, S, base);
+    px(g, 0, S - 1, S, 1, line);
+    px(g, S - 1, 0, 1, S, line);
+    return c;
+  }
+
+  // ===== 1. MẶT ĐƯỜNG NHỰA ĐÀ NẴNG MỊN MÀNG LIỀN MẠCH =====
+  function buildNhuaDuong(variant = 0) {
+    const { c, g } = makeCanvas();
+    px(g, 0, 0, S, S, '#363c48');
+    const specks = variant === 0
+      ? [[4, 6], [19, 11], [27, 23], [10, 26], [15, 4], [24, 15]]
+      : [[7, 9], [22, 5], [14, 19], [28, 27], [3, 22], [18, 28]];
+    for (const [sx, sy] of specks) {
+      px(g, sx, sy, 1, 1, '#434b59');
+      px(g, (sx + 5) % 31, (sy + 3) % 31, 1, 1, '#2d323d');
     }
     return c;
   }
 
   function buildRoadMark(type) {
-    const { c, g } = makeCanvas(S, S);
-    g.drawImage(tiles.road[0], 0, 0);
+    const { c, g } = makeCanvas();
+    g.drawImage(buildNhuaDuong(0), 0, 0);
     if (type === 'L') {
-      // Vạch đứt trắng phân làn đường Quang Trung (Đông - Tây)
-      px(g, 4, 15, 24, 3, '#e2e8f0');
-      px(g, 4, 17, 24, 1, '#94a3b8');
+      px(g, 4, 14, 22, 4, 'rgba(15, 23, 42, 0.25)');
+      px(g, 4, 14, 22, 3, '#f8fafc');
     } else if (type === 'V') {
-      // Vạch vàng liền phân làn tim đường Nguyễn Thị Minh Khai (Bắc - Nam)
-      px(g, 14, 0, 4, 32, '#f59e0b');
-      px(g, 15, 0, 2, 32, '#fbbf24');
+      px(g, 14, 4, 4, 22, 'rgba(15, 23, 42, 0.25)');
+      px(g, 14, 4, 3, 22, '#facc15');
     } else if (type === 'Z') {
-      // Vạch sang đường qua trục Đông - Tây (các thanh trắng nằm NGANG song song chiều xe chạy Quang Trung)
       for (let y = 3; y <= 25; y += 7) {
+        px(g, 3, y + 1, 26, 4, 'rgba(15, 23, 42, 0.25)');
         px(g, 3, y, 26, 4, '#f1f5f9');
-        px(g, 3, y + 3, 26, 1, '#cbd5e1');
       }
     } else if (type === 'W') {
-      // Vạch sang đường qua trục Bắc - Nam (các thanh trắng nằm DỌC song song chiều xe chạy Nguyễn Thị Minh Khai!)
       for (let x = 3; x <= 25; x += 7) {
+        px(g, x + 1, 3, 4, 26, 'rgba(15, 23, 42, 0.25)');
         px(g, x, 3, 4, 26, '#f1f5f9');
-        px(g, x + 3, 3, 1, 26, '#cbd5e1');
       }
     }
     return c;
   }
 
-  function buildSimpleFloor(col1, col2) {
-    const { c, g } = makeCanvas(S, S);
-    px(g, 0, 0, S, S, col1);
-    px(g, 0, 0, S, 1, col2);
-    px(g, 0, 0, 1, S, col2);
+  // ===== 2. TƯỢNG ĐÀI BÁC HỒ CHÍ MINH ĐIÊU KHẮC CÓ HỒN (56x84 PIXEL) =====
+  // Đặt trên lễ đài đá nguyên khối Y-sorted nên không bao giờ bị nền đá cắt đè!
+  function buildUncleHoMonument() {
+    const { c, g } = makeCanvas(56, 84);
+    const out = '#181c28';
+
+    // Bóng đổ mềm dưới chân bệ tượng
+    drawSoftShadow(g, 28, 79, 22, 4);
+
+    // Bậc đế đá granite trắng xám 2 tầng
+    px(g, 6, 70, 44, 9, out);
+    px(g, 7, 71, 42, 4, '#f1f5f9');
+    px(g, 7, 75, 42, 3, '#cbd5e1');
+
+    // Thân bệ đá hoa cương đỏ thẫm khắc bảng đồng mạ vàng
+    px(g, 10, 44, 36, 27, out);
+    px(g, 11, 45, 34, 25, '#881337');
+    px(g, 12, 46, 10, 23, '#9f1239'); // Ánh sáng hắt bên trái bệ
+    px(g, 39, 46, 6, 23, '#4c0519');  // Bóng đổ khối bên phải bệ
+    // Gờ cổ bệ đá hoa cương sáng
+    px(g, 8, 41, 40, 5, out);
+    px(g, 9, 42, 38, 2, '#fda4af');
+    px(g, 9, 44, 38, 1, '#e11d48');
+
+    // Bảng đồng vàng trang trọng chính giữa bệ tượng
+    px(g, 15, 51, 26, 12, out);
+    px(g, 16, 52, 24, 10, '#facc15');
+    px(g, 17, 53, 22, 8, '#eab308');
+    px(g, 19, 55, 18, 2, '#713f12');
+    px(g, 21, 58, 14, 1, '#713f12');
+
+    // Tượng Bác Hồ (chất liệu đá cẩm thạch kem ngà / đồng sáng ấm áp, cao từ y=6..41)
+    const stoneLight = '#fffbeb';
+    const stoneMid = '#fde68a';
+    const stoneShade = '#d97706';
+    const stoneDeep = '#b45309';
+
+    // Thân áo kaki 4 túi đứng trang nghiêm
+    px(g, 17, 21, 22, 21, out);
+    px(g, 18, 22, 20, 19, stoneMid);
+    px(g, 18, 22, 8, 19, stoneLight); // Mảng sáng vai trái
+    px(g, 33, 23, 5, 18, stoneShade); // Khối đổ bóng bên phải
+    // Cổ áo kaki bẻ ngay ngắn & hàng cúc giữa
+    px(g, 23, 21, 10, 4, stoneShade);
+    px(g, 25, 21, 6, 3, stoneLight);
+    px(g, 27, 25, 2, 15, stoneShade); // Nẹp áo giữa
+    px(g, 27, 27, 1, 1, stoneDeep);
+    px(g, 27, 31, 1, 1, stoneDeep);
+    px(g, 27, 35, 1, 1, stoneDeep);
+    // Túi ngực áo kaki
+    px(g, 20, 27, 5, 4, stoneShade);
+    px(g, 21, 28, 3, 3, stoneLight);
+    px(g, 31, 27, 5, 4, stoneDeep);
+    px(g, 32, 28, 3, 3, stoneMid);
+
+    // Cánh tay phải của Bác giơ cao vẫy chào học sinh hiền từ
+    px(g, 12, 12, 6, 15, out);
+    px(g, 13, 13, 4, 13, stoneLight);
+    px(g, 16, 15, 1, 11, stoneMid);
+    // Bàn tay mở hiền từ
+    px(g, 12, 8, 6, 5, out);
+    px(g, 13, 9, 4, 4, '#ffedd5');
+
+    // Cánh tay trái buông tự nhiên dọc thân áo
+    px(g, 38, 22, 5, 15, out);
+    px(g, 39, 23, 3, 13, stoneShade);
+    px(g, 39, 36, 3, 3, '#fed7aa');
+
+    // Khuôn mặt hiền từ, vầng trán cao, mái tóc bạc & chòm râu bạc của Bác
+    px(g, 21, 5, 14, 15, out);
+    px(g, 20, 7, 16, 11, out);
+    // Mái tóc bạc trắng hai bên thái dương & đỉnh đầu
+    px(g, 21, 6, 14, 4, '#f8fafc');
+    px(g, 21, 9, 2, 6, '#f1f5f9');
+    px(g, 33, 9, 2, 6, '#e2e8f0');
+    // Vầng trán rộng & gương mặt ấm áp
+    px(g, 23, 8, 10, 9, '#ffedd5');
+    px(g, 30, 9, 3, 8, '#fed7aa');
+    // Đôi mắt hiền từ & nụ cười nhẹ
+    px(g, 24, 11, 2, 2, '#292524');
+    px(g, 30, 11, 2, 2, '#292524');
+    px(g, 26, 15, 4, 1, '#9a3412');
+    // Chòm râu bạc dài phủ trước ngực áo
+    px(g, 24, 15, 8, 5, '#f8fafc');
+    px(g, 25, 20, 6, 4, '#f1f5f9');
+    px(g, 26, 24, 4, 2, '#e2e8f0');
+
     return c;
   }
 
-  // ===== 2. XE MÁY TAY GA / XE SỐ ĐỖ VỈA HÈ (CHI TIẾT 40x32 PIXEL) =====
-  function buildParkedMotorbike(bodyCol, darkCol, orient = 'right') {
-    const { c, g } = makeCanvas(40, 32);
+  // ===== 3. XE MÁY TAY GA / XE SỐ VIỆT NAM 2.5D ĐỔ BÓNG MỀM & NỔI KHỐI (48x44 PIXEL) =====
+  function buildMotorbikeSide(bikeCol, bikeDark, bikeLight, jacketCol, jacketDark, helmetCol, facingRight) {
+    const { c, g } = makeCanvas(48, 44);
     const out = '#181c28';
-
-    g.fillStyle = 'rgba(15, 23, 42, 0.30)';
-    g.beginPath();
-    g.ellipse(20, 27, 14, 3.5, 0, 0, Math.PI * 2);
-    g.fill();
-
-    if (orient === 'left') {
-      g.translate(40, 0);
+    if (!facingRight) {
+      g.translate(48, 0);
       g.scale(-1, 1);
     }
 
-    // Bánh sau & bánh trước tròn trịa có mâm đúc bạc
-    for (const wx of [6, 25]) {
-      px(g, wx + 2, 18, 5, 9, out);
-      px(g, wx + 1, 19, 7, 7, out);
-      px(g, wx, 20, 9, 5, out);
-      px(g, wx + 2, 20, 5, 5, '#475569');
-      px(g, wx + 3, 21, 3, 3, '#e2e8f0');
+    // Bóng đổ 2 lớp dưới mặt đường nhựa
+    drawSoftShadow(g, 24, 38, 16, 4);
+
+    // Bánh sau & bánh trước có mâm đúc bạc 3D
+    for (const wx of [7, 30]) {
+      px(g, wx + 2, 28, 7, 11, out);
+      px(g, wx, 30, 11, 7, out);
+      px(g, wx + 1, 30, 9, 7, '#1e293b');
+      px(g, wx + 3, 31, 5, 5, '#cbd5e1');
+      px(g, wx + 5, 33, 2, 2, '#475569');
     }
-    // Ống xả & chân chống
-    px(g, 4, 22, 10, 2, '#64748b');
-    px(g, 16, 24, 2, 4, out);
 
-    // Đuôi xe & thân xe tay ga bo mượt (kiểu Honda Vision / AirBlade)
-    px(g, 5, 14, 15, 6, out);
-    px(g, 6, 15, 13, 3, bodyCol);
-    px(g, 6, 18, 13, 2, darkCol);
-    px(g, 4, 15, 2, 2, '#ef4444'); // Đèn hậu đỏ
-    px(g, 3, 17, 2, 3, '#f8fafc'); // Biển số trắng 43-Đà Nẵng
+    // Ống pô inox có ốp chống bỏng & lốc máy
+    px(g, 5, 32, 13, 4, out);
+    px(g, 6, 33, 11, 2, '#e2e8f0');
+    px(g, 16, 31, 9, 4, '#475569');
 
-    // Sàn để chân & yếm trước uốn cong
-    px(g, 18, 19, 8, 3, out);
-    px(g, 19, 20, 6, 1, '#334155');
-    px(g, 23, 10, 7, 11, out);
-    px(g, 24, 11, 5, 6, bodyCol);
-    px(g, 24, 17, 5, 3, '#f1f5f9'); // Mặt nạ mạ bạc
-    px(g, 26, 18, 5, 3, bodyCol);   // Dè chắn bùn bánh trước
+    // Thân sau xe tay ga vuốt cong 3 sắc độ + đèn hậu đỏ ruby
+    px(g, 7, 23, 18, 8, out);
+    px(g, 8, 24, 16, 4, bikeCol);
+    px(g, 9, 24, 12, 2, bikeLight);
+    px(g, 8, 28, 15, 2, bikeDark);
+    px(g, 6, 24, 2, 3, '#ef4444'); // Đèn hậu đỏ
+    px(g, 5, 27, 3, 2, '#f8fafc'); // Biển số sau
 
-    // Yên xe 2 tầng êm ái + tay dắt sau
-    px(g, 7, 12, 13, 3, out);
-    px(g, 8, 12, 11, 2, '#1e293b');
-    px(g, 5, 12, 3, 2, '#94a3b8');
+    // Yên da đôi êm ái & sàn để chân
+    px(g, 10, 20, 14, 4, out);
+    px(g, 11, 21, 12, 2, '#334155');
+    px(g, 21, 29, 10, 3, out);
+    px(g, 22, 30, 8, 1, '#64748b');
 
-    // Đầu đèn pha, ghi-đông & gương chiếu hậu
-    px(g, 23, 7, 6, 4, out);
-    px(g, 24, 8, 4, 2, bodyCol);
-    px(g, 28, 8, 2, 2, '#fef08a'); // Chóa đèn pha
-    px(g, 24, 4, 1, 3, out);
-    px(g, 23, 3, 3, 2, '#cbd5e1'); // Gương
+    // Yếm chắn gió cong + mặt nạ trước + pha đèn LED sáng rực
+    px(g, 27, 17, 9, 14, out);
+    px(g, 28, 18, 7, 12, bikeCol);
+    px(g, 31, 18, 3, 10, bikeLight);
+    px(g, 28, 26, 4, 4, bikeDark);
+    // Dè chắn bùn bánh trước
+    px(g, 31, 27, 9, 4, out);
+    px(g, 32, 28, 7, 2, bikeCol);
+    // Đầu đèn pha & xi-nhan vàng + kính chiếu hậu
+    px(g, 29, 13, 8, 5, out);
+    px(g, 30, 14, 5, 3, bikeCol);
+    px(g, 35, 14, 3, 3, '#fef9c3'); // Chóa đèn pha sáng
+    px(g, 34, 18, 2, 2, '#f59e0b'); // Đèn xi-nhan cam
+    px(g, 30, 9, 2, 4, '#334155');  // Chân gương
+    px(g, 29, 8, 4, 2, '#94a3b8');  // Gương chiếu hậu
 
+    // Người lái xe Đà Nẵng (quần jean xanh đậm, giày thể thao, áo khoác có bóng đổ, mũ bảo hiểm 3/4 có kính chắn gió!)
+    px(g, 20, 23, 7, 8, out);
+    px(g, 21, 24, 5, 6, '#1e3a8a'); // Chân & quần jean
+    px(g, 23, 29, 5, 2, '#f8fafc'); // Giày sneaker trắng
+    // Thân áo khoác hơi nghiêng về trước tự nhiên
+    px(g, 16, 13, 10, 11, out);
+    px(g, 17, 14, 8, 9, jacketCol);
+    px(g, 18, 14, 4, 4, 'rgba(255,255,255,0.2)');
+    px(g, 17, 20, 8, 3, jacketDark);
+    // Cánh tay vươn cầm ghi-đông
+    px(g, 23, 15, 8, 4, out);
+    px(g, 24, 16, 6, 2, jacketCol);
+    px(g, 29, 16, 2, 2, '#ffdcc2');
+    // Đầu & Mũ bảo hiểm bo tròn có kính chắn gió trong suốt
+    px(g, 18, 4, 11, 10, out);
+    px(g, 17, 6, 12, 7, out);
+    px(g, 22, 8, 6, 5, '#ffdcc2');
+    px(g, 26, 9, 1, 2, out);
+    px(g, 18, 5, 10, 5, helmetCol);
+    px(g, 18, 7, 5, 5, helmetCol);
+    px(g, 20, 5, 5, 2, 'rgba(255,255,255,0.5)'); // Bóng sáng trên mũ bảo hiểm
+    px(g, 25, 8, 4, 3, 'rgba(186, 230, 253, 0.78)'); // Kính chắn gió
     return c;
   }
 
-  // ===== 3. XE MÁY ĐANG CHẠY TRÊN PHỐ CÓ NGƯỜI LÁI CHI TIẾT (48x42 PIXEL) =====
-  function buildMotorbikeWithRider(bikeCol, bikeDark, jacketCol, jacketDark, helmetCol, orient = 'right') {
-    const { c, g } = makeCanvas(48, 42);
+  function buildParkedMotorbike(bikeCol, bikeDark, bikeLight, facingRight = true) {
+    const { c, g } = makeCanvas(42, 34);
     const out = '#181c28';
-
-    if (orient === 'right' || orient === 'left') {
-      if (orient === 'left') {
-        g.translate(48, 0);
-        g.scale(-1, 1);
-      }
-      // Bóng đổ mềm dưới mặt đường
-      g.fillStyle = 'rgba(15, 23, 42, 0.32)';
-      g.beginPath();
-      g.ellipse(24, 35, 16, 4, 0, 0, Math.PI * 2);
-      g.fill();
-
-      // 2 bánh xe tròn trịa có mâm bạc
-      for (const wx of [8, 29]) {
-        px(g, wx + 2, 26, 6, 10, out);
-        px(g, wx + 1, 27, 8, 8, out);
-        px(g, wx, 28, 10, 6, out);
-        px(g, wx + 2, 28, 6, 6, '#475569');
-        px(g, wx + 3, 29, 4, 4, '#e2e8f0');
-      }
-      px(g, 6, 30, 11, 2, '#64748b'); // Pô xe
-
-      // Thân sau xe tay ga + yếm trước bo cong
-      px(g, 7, 21, 17, 7, out);
-      px(g, 8, 22, 15, 3, bikeCol);
-      px(g, 8, 25, 15, 2, bikeDark);
-      px(g, 6, 22, 2, 2, '#ef4444'); // Đèn hậu
-      px(g, 22, 26, 8, 3, out);      // Sàn để chân
-
-      px(g, 27, 16, 8, 12, out);
-      px(g, 28, 17, 6, 7, bikeCol);
-      px(g, 28, 24, 6, 3, '#f8fafc');
-      px(g, 30, 25, 6, 3, bikeCol); // Chắn bùn trước
-
-      // Đầu đèn pha & kính chắn gió nhỏ
-      px(g, 27, 13, 7, 4, out);
-      px(g, 28, 14, 5, 2, bikeCol);
-      px(g, 34, 14, 2, 2, '#fef08a');
-
-      // Yên xe
-      px(g, 10, 19, 13, 3, out);
-      px(g, 11, 20, 11, 2, '#1e293b');
-
-      // NGƯỜI CẦM LÁI TỈ LỆ TỰ NHIÊN (đầu tròn mũ bảo hiểm, lưng áo khoác có bóng, quần jean, giày thể thao)
-      // Chân & giày đặt trên sàn xe
-      px(g, 18, 20, 6, 8, out);
-      px(g, 19, 21, 4, 6, '#1e3a5f');
-      px(g, 21, 26, 5, 3, out);
-      px(g, 22, 27, 4, 2, '#f8fafc');
-
-      // Thân áo khoác chống nắng / sơ mi + ba lô nhỏ
-      px(g, 14, 11, 9, 10, out);
-      px(g, 15, 12, 7, 6, jacketCol);
-      px(g, 15, 18, 7, 2, jacketDark);
-      // Cánh tay vươn tự nhiên ra tay lái
-      px(g, 21, 13, 7, 4, out);
-      px(g, 21, 14, 6, 2, jacketCol);
-      px(g, 27, 14, 2, 2, '#ffdcc2');
-
-      // Đầu tròn & Mũ bảo hiểm 3/4 có kính chắn gió (không còn đầu vuông Lego!)
-      px(g, 16, 3, 9, 9, out);
-      px(g, 15, 4, 11, 7, out);
-      px(g, 18, 7, 7, 4, '#ffdcc2'); // Khuôn mặt
-      px(g, 23, 8, 1, 2, out);       // Mắt nhìn đường
-      // Vòm mũ bảo hiểm bo tròn có ánh sáng bóng
-      px(g, 16, 4, 9, 4, helmetCol);
-      px(g, 16, 7, 4, 3, helmetCol);
-      px(g, 18, 4, 4, 1, 'rgba(255,255,255,0.45)');
-      px(g, 24, 6, 3, 2, '#7dd3fc'); // Kính mũ bảo hiểm
-
-      return c;
+    if (!facingRight) {
+      g.translate(42, 0);
+      g.scale(-1, 1);
     }
+    drawSoftShadow(g, 21, 29, 15, 3.5);
+    // Chân chống nghiêng
+    px(g, 18, 25, 3, 6, '#334155');
+    for (const wx of [5, 26]) {
+      px(g, wx + 2, 19, 6, 10, out);
+      px(g, wx, 21, 10, 6, out);
+      px(g, wx + 2, 21, 6, 6, '#cbd5e1');
+      px(g, wx + 4, 23, 2, 2, '#475569');
+    }
+    px(g, 6, 14, 16, 7, out);
+    px(g, 7, 15, 14, 4, bikeCol);
+    px(g, 8, 15, 10, 2, bikeLight);
+    px(g, 7, 19, 13, 2, bikeDark);
+    px(g, 9, 12, 13, 3, '#1e293b'); // Yên xe
+    px(g, 24, 9, 8, 12, out);
+    px(g, 25, 10, 6, 10, bikeCol);
+    px(g, 28, 10, 3, 8, bikeLight);
+    px(g, 26, 6, 7, 4, out);
+    px(g, 27, 7, 4, 2, bikeCol);
+    px(g, 31, 7, 2, 2, '#fef08a');
+    px(g, 27, 3, 2, 3, '#475569');
+    px(g, 5, 15, 2, 2, '#ef4444');
+    return c;
+  }
 
-    // Hướng dọc (Bắc - Nam trên đường Nguyễn Thị Minh Khai)
-    const down = orient === 'down';
-    g.fillStyle = 'rgba(15, 23, 42, 0.32)';
-    g.beginPath();
-    g.ellipse(24, 33, 9, 6, 0, 0, Math.PI * 2);
-    g.fill();
+  function buildMotorbikeWithRider(bikeCol, bikeDark, bikeLight, jacketCol, jacketDark, helmetCol, orient) {
+    if (orient === 'right') return buildMotorbikeSide(bikeCol, bikeDark, bikeLight, jacketCol, jacketDark, helmetCol, true);
+    if (orient === 'left') return buildMotorbikeSide(bikeCol, bikeDark, bikeLight, jacketCol, jacketDark, helmetCol, false);
 
-    // Bánh xe & thân xe nhìn dọc 2.5D
-    px(g, 20, 8, 8, 28, out);
-    px(g, 17, 14, 14, 18, out);
-    px(g, 18, 15, 12, 16, bikeCol);
-    px(g, 14, down ? 22 : 13, 20, 3, out); // Ghi-đông + gương 2 bên
-    px(g, 13, down ? 20 : 11, 3, 2, '#cbd5e1');
-    px(g, 32, down ? 20 : 11, 3, 2, '#cbd5e1');
+    const { c, g } = makeCanvas(48, 44);
+    const out = '#181c28';
+    drawSoftShadow(g, 24, 37, 10, 4.5);
 
-    if (down) {
-      // Nhìn chính diện xe đang chạy tới: thấy yếm xe chữ V, đèn pha sáng, hai chân người lái & mũ bảo hiểm tròn
-      px(g, 17, 13, 14, 9, out);
-      px(g, 18, 14, 12, 7, jacketCol);
-      px(g, 16, 22, 3, 7, '#1e3a5f'); // Chân phải
-      px(g, 29, 22, 3, 7, '#1e3a5f'); // Chân trái
-      // Mặt nạ trước xe tay ga + chóa đèn pha
-      px(g, 19, 21, 10, 10, out);
-      px(g, 20, 22, 8, 8, bikeCol);
-      px(g, 21, 23, 6, 3, '#f8fafc');
-      px(g, 22, 27, 4, 3, '#fef08a');
-      px(g, 22, 31, 4, 6, '#1e293b'); // Lốp trước
-      // Đầu & mũ bảo hiểm bo tròn
+    // Gương chiếu hậu 2 bên & ghi-đông
+    px(g, 13, 17, 22, 3, out);
+    px(g, 14, 18, 20, 1, '#94a3b8');
+    px(g, 12, 14, 3, 3, '#cbd5e1');
+    px(g, 33, 14, 3, 3, '#cbd5e1');
+
+    if (orient === 'down') {
+      px(g, 17, 12, 14, 11, out);
+      px(g, 18, 13, 12, 9, jacketCol);
+      px(g, 16, 22, 3, 8, '#1e3a8a');
+      px(g, 29, 22, 3, 8, '#1e3a8a');
+      // Mặt nạ xe tay ga chữ V hiện đại + đèn pha sáng
+      px(g, 18, 20, 12, 12, out);
+      px(g, 19, 21, 10, 10, bikeCol);
+      px(g, 20, 21, 4, 8, bikeLight);
+      px(g, 21, 22, 6, 3, '#fef9c3');
+      px(g, 20, 26, 2, 3, '#f59e0b');
+      px(g, 26, 26, 2, 3, '#f59e0b');
+      px(g, 22, 31, 4, 7, out);
+      px(g, 23, 32, 2, 5, '#334155');
+      // Đầu & mũ bảo hiểm
       px(g, 19, 4, 10, 10, out);
       px(g, 18, 5, 12, 8, out);
       px(g, 20, 9, 8, 4, '#ffdcc2');
       px(g, 21, 10, 2, 2, out);
       px(g, 25, 10, 2, 2, out);
       px(g, 19, 5, 10, 4, helmetCol);
-      px(g, 21, 5, 4, 1, 'rgba(255,255,255,0.45)');
+      px(g, 21, 5, 4, 1, 'rgba(255,255,255,0.55)');
     } else {
-      // Nhìn từ phía sau xe chạy lên Bắc: thấy lưng áo, mũ bảo hiểm tròn, biển số trắng & đèn hậu đỏ
       px(g, 17, 12, 14, 11, out);
       px(g, 18, 13, 12, 9, jacketCol);
       px(g, 18, 20, 12, 2, jacketDark);
-      px(g, 16, 21, 3, 6, '#1e3a5f');
-      px(g, 29, 21, 3, 6, '#1e3a5f');
+      px(g, 16, 21, 3, 7, '#1e3a8a');
+      px(g, 29, 21, 3, 7, '#1e3a8a');
       px(g, 19, 4, 10, 10, out);
       px(g, 18, 5, 12, 8, out);
       px(g, 19, 5, 10, 7, helmetCol);
-      px(g, 21, 6, 4, 1, 'rgba(255,255,255,0.4)');
-      // Đèn hậu đỏ & biển số trắng phía sau
-      px(g, 21, 28, 6, 2, '#ef4444');
-      px(g, 21, 30, 6, 4, '#f8fafc');
-      px(g, 22, 34, 4, 4, '#1e293b');
+      px(g, 21, 6, 4, 1, 'rgba(255,255,255,0.45)');
+      // Đuôi xe + đèn hậu đỏ + biển số trắng 43 Đà Nẵng!
+      px(g, 19, 23, 10, 10, out);
+      px(g, 20, 24, 8, 5, bikeCol);
+      px(g, 21, 27, 6, 2, '#ef4444');
+      px(g, 21, 29, 6, 4, '#f8fafc');
+      px(g, 22, 30, 4, 1, '#334155');
+      px(g, 22, 33, 4, 5, '#1e293b');
     }
     return c;
   }
 
-  // ===== 4. HỌC SINH ĐẠP XE ĐẠP MỀM MẠI (44x40 PIXEL) =====
+  // ===== 4. HỌC SINH ĐẠP XE ĐẠP MỀM MẠI CÓ ĐỔ BÓNG (44x42 PIXEL) =====
   function buildBicycleWithStudent(orient = 'left') {
-    const { c, g } = makeCanvas(44, 40);
+    const { c, g } = makeCanvas(44, 42);
     const out = '#181c28';
     if (orient === 'left') {
       g.translate(44, 0);
       g.scale(-1, 1);
     }
-    g.fillStyle = 'rgba(15, 23, 42, 0.25)';
-    g.beginPath();
-    g.ellipse(22, 34, 14, 3, 0, 0, Math.PI * 2);
-    g.fill();
+    drawSoftShadow(g, 22, 36, 15, 3.5);
 
     for (const wx of [7, 26]) {
-      px(g, wx + 2, 24, 6, 10, out);
-      px(g, wx, 26, 10, 6, out);
-      px(g, wx + 2, 26, 6, 6, '#e2e8f0');
-      px(g, wx + 4, 28, 2, 2, '#64748b');
+      px(g, wx + 2, 25, 6, 10, out);
+      px(g, wx, 27, 10, 6, out);
+      px(g, wx + 2, 27, 6, 6, '#e2e8f0');
+      px(g, wx + 4, 29, 2, 2, '#64748b');
     }
-    // Khung sườn xe xanh ngọc & giỏ mây trước
-    px(g, 12, 23, 17, 3, out);
-    px(g, 13, 24, 15, 1, '#14b8a6');
-    px(g, 26, 15, 3, 11, out);
-    px(g, 29, 16, 6, 6, out);
-    px(g, 30, 17, 4, 4, '#d97706');
+    px(g, 12, 24, 17, 3, out);
+    px(g, 13, 25, 15, 1, '#14b8a6');
+    px(g, 26, 16, 3, 11, out);
+    px(g, 29, 17, 6, 6, out);
+    px(g, 30, 18, 4, 4, '#d97706'); // Giỏ mây đựng cặp
 
-    // Học sinh áo trắng + khăn quàng đỏ + ba lô xanh + mái tóc tròn
-    px(g, 16, 20, 5, 8, out);
-    px(g, 17, 21, 3, 6, '#1e3a5f');
-    px(g, 14, 11, 9, 10, out);
-    px(g, 15, 12, 7, 8, '#ffffff');
-    px(g, 11, 13, 4, 7, out);
-    px(g, 12, 14, 3, 5, '#2563eb'); // Ba lô
-    px(g, 21, 13, 3, 4, '#e63946'); // Khăn quàng đỏ
-    px(g, 20, 14, 7, 3, '#ffffff'); // Tay cầm lái
-    // Đầu tròn tóc đen
-    px(g, 16, 3, 9, 9, out);
-    px(g, 15, 4, 11, 7, out);
-    px(g, 18, 7, 6, 4, '#ffdcc2');
-    px(g, 22, 8, 1, 2, out);
-    px(g, 16, 4, 9, 4, '#1e2433');
-    px(g, 16, 7, 3, 3, '#1e2433');
+    px(g, 16, 21, 5, 8, out);
+    px(g, 17, 22, 3, 6, '#1e3a5f');
+    px(g, 14, 12, 9, 10, out);
+    px(g, 15, 13, 7, 8, '#ffffff');
+    px(g, 11, 14, 4, 7, out);
+    px(g, 12, 15, 3, 5, '#2563eb');
+    px(g, 21, 14, 3, 4, '#e63946'); // Khăn quàng đỏ tung bay
+    px(g, 20, 15, 7, 3, '#ffffff');
+    px(g, 16, 4, 9, 9, out);
+    px(g, 15, 5, 11, 7, out);
+    px(g, 18, 8, 6, 4, '#ffdcc2');
+    px(g, 22, 9, 1, 2, out);
+    px(g, 16, 5, 9, 4, '#1e2433');
+    px(g, 16, 8, 3, 3, '#1e2433');
     return c;
   }
 
   function buildParkedBicycle() {
-    const { c, g } = makeCanvas(36, 32);
+    const { c, g } = makeCanvas(38, 34);
     const out = '#181c28';
-    g.fillStyle = 'rgba(15, 23, 42, 0.25)';
-    g.beginPath();
-    g.ellipse(18, 27, 13, 3, 0, 0, Math.PI * 2);
-    g.fill();
-    for (const wx of [4, 21]) {
-      px(g, wx + 2, 17, 5, 9, out);
-      px(g, wx, 19, 9, 5, out);
-      px(g, wx + 2, 19, 5, 5, '#e2e8f0');
-      px(g, wx + 4, 21, 1, 1, out);
+    drawSoftShadow(g, 19, 29, 14, 3.5);
+    for (const wx of [5, 22]) {
+      px(g, wx + 2, 18, 5, 9, out);
+      px(g, wx, 20, 9, 5, out);
+      px(g, wx + 2, 20, 5, 5, '#e2e8f0');
     }
-    px(g, 9, 15, 15, 3, out);
-    px(g, 10, 16, 13, 1, '#14b8a6');
-    px(g, 21, 9, 3, 10, out);
-    px(g, 9, 12, 6, 3, out);
-    px(g, 24, 10, 7, 6, out);
-    px(g, 25, 11, 5, 4, '#d97706');
+    px(g, 10, 17, 16, 3, out);
+    px(g, 11, 18, 14, 1, '#0ea5e9');
+    px(g, 11, 14, 6, 3, '#334155');
+    px(g, 23, 11, 3, 9, out);
+    px(g, 25, 12, 6, 5, out);
+    px(g, 26, 13, 4, 3, '#f59e0b');
     return c;
   }
 
-  // ===== 5. Ô TÔ SEDAN / TAXI ĐÀ NẴNG GÓC NHÌN 2.5D CHỈNH CHU (68x42 / 42x64 PIXEL) =====
-  function buildCar(bodyMain, bodyTop, bodyDark, isTaxi, orient = 'right') {
-    const isHoriz = orient === 'right' || orient === 'left';
-    const { c, g } = makeCanvas(isHoriz ? 68 : 42, isHoriz ? 42 : 64);
+  // ===== 5. Ô TÔ & TAXI ĐÀ NẴNG 2.5D NỔI KHỐI SẮC NÉT & ĐỔ BÓNG MỀM (72x46 NGANG / 44x66 DỌC) =====
+  function buildCarHorizontal(bodyCol, roofCol, darkCol, isTaxi, facingRight) {
+    const { c, g } = makeCanvas(72, 46);
     const out = '#181c28';
-
-    if (isHoriz) {
-      if (orient === 'left') {
-        g.translate(68, 0);
-        g.scale(-1, 1);
-      }
-      // Bóng đổ gầm xe mềm mại
-      g.fillStyle = 'rgba(15, 23, 42, 0.35)';
-      g.beginPath();
-      g.ellipse(34, 34, 29, 5.5, 0, 0, Math.PI * 2);
-      g.fill();
-
-      // Khối thân dưới Sedan bo mũi khí động học (không vuông góc cạnh!)
-      px(g, 6, 18, 56, 13, out);
-      px(g, 4, 20, 60, 10, out);
-      // Cản trước/sau & gầm tối
-      px(g, 5, 26, 58, 3, bodyDark);
-      px(g, 6, 19, 56, 7, bodyMain);
-      // Viền sáng dọc thân xe (beltline highlight)
-      px(g, 8, 19, 50, 2, bodyTop);
-
-      // Mui xe & khoang kính vát chéo 2.5D
-      px(g, 16, 9, 34, 10, out);
-      px(g, 14, 12, 38, 8, out);
-      px(g, 17, 10, 31, 4, bodyTop); // Nóc xe nhìn từ trên xuống!
-      // Kính cửa sổ bên hông & kính chắn gió vát nghiêng có vệt phản quang trắng
-      px(g, 16, 13, 13, 6, '#334155');
-      px(g, 17, 14, 11, 5, '#7dd3fc');
-      px(g, 31, 13, 15, 6, '#334155');
-      px(g, 32, 14, 13, 5, '#bae6fd');
-      px(g, 34, 14, 3, 5, '#e0f2fe'); // Ánh nắng phản chiếu kính
-      px(g, 47, 12, 4, 7, '#bae6fd');  // Kính chắn gió trước
-
-      // Tay nắm cửa & gương chiếu hậu
-      px(g, 28, 22, 3, 1, bodyDark);
-      px(g, 42, 22, 3, 1, bodyDark);
-      px(g, 44, 18, 4, 3, out);
-      px(g, 45, 19, 2, 1, bodyTop);
-
-      // Mào TAXI trên nóc (nếu là Taxi Mai Linh xanh / Tiên Sa vàng)
-      if (isTaxi) {
-        px(g, 28, 6, 11, 4, out);
-        px(g, 29, 7, 9, 2, '#fde047');
-        // Tem sọc caro nhỏ dọc sườn taxi
-        for (let tx = 14; tx < 48; tx += 4) {
-          px(g, tx, 24, 2, 1, '#fef08a');
-        }
-      }
-
-      // Đèn pha LED trắng vàng phía trước & cụm đèn hậu đỏ phía sau
-      px(g, 60, 21, 4, 3, '#fef08a');
-      px(g, 61, 22, 3, 1, '#ffffff');
-      px(g, 4, 20, 3, 4, '#ef4444');
-      px(g, 5, 21, 2, 2, '#fca5a5');
-
-      // Hốc bánh xe vòm đen & mâm hợp kim 5 chấu
-      for (const wx of [12, 45]) {
-        px(g, wx, 25, 12, 10, out);
-        px(g, wx + 1, 26, 10, 8, '#1e293b');
-        px(g, wx + 3, 28, 6, 5, '#cbd5e1');
-        px(g, wx + 5, 30, 2, 2, '#475569');
-      }
-      return c;
+    if (!facingRight) {
+      g.translate(72, 0);
+      g.scale(-1, 1);
     }
 
-    // Hướng chạy dọc (Bắc - Nam trên đường Nguyễn Thị Minh Khai) — chuẩn góc nhìn 2.5D từ trên xuống!
-    const down = orient === 'down';
-    g.fillStyle = 'rgba(15, 23, 42, 0.35)';
-    g.beginPath();
-    g.ellipse(21, 34, 15, 26, 0, 0, Math.PI * 2);
-    g.fill();
+    // Bóng đổ mềm 2 lớp tạo cảm giác xe bám mặt đường thật như ảnh mẫu!
+    drawSoftShadow(g, 36, 39, 31, 5.5);
 
+    // Thân dưới xe & cản trước/sau
+    px(g, 5, 20, 62, 15, out);
+    px(g, 4, 23, 64, 11, out);
+    px(g, 6, 21, 60, 8, bodyCol);
+    px(g, 8, 21, 55, 2, roofCol); // Đường gân sáng dọc hông xe
+    px(g, 5, 29, 62, 4, darkCol); // Gầm và bóng thân dưới
+    px(g, 63, 30, 5, 3, '#475569'); // Cản trước
+
+    // Vòm mui xe bo cong 2.5D + Kính chắn gió xanh đậm có vệt phản chiếu bầu trời chéo!
+    px(g, 15, 9, 36, 13, out);
+    px(g, 13, 12, 40, 10, out);
+    px(g, 17, 10, 31, 4, roofCol); // Nóc xe bắt nắng sáng
+    px(g, 19, 10, 24, 2, 'rgba(255,255,255,0.35)');
+    // Cửa sổ sau & cửa sổ trước + vệt lóa kính trắng chéo
+    px(g, 15, 14, 14, 7, '#1e3a5f');
+    px(g, 16, 15, 12, 5, '#38bdf8');
+    px(g, 18, 15, 4, 2, '#e0f2fe');
+    px(g, 20, 17, 3, 2, '#e0f2fe');
+    px(g, 30, 14, 3, 8, out); // Trụ B giữa xe
+    px(g, 33, 14, 17, 7, '#1e3a5f');
+    px(g, 34, 15, 15, 5, '#38bdf8');
+    px(g, 37, 15, 5, 2, '#e0f2fe');
+    px(g, 40, 17, 4, 2, '#e0f2fe');
+    // Gương chiếu hậu & tay nắm cửa mạ bạc
+    px(g, 47, 19, 4, 3, out);
+    px(g, 48, 20, 2, 2, roofCol);
+    px(g, 20, 24, 4, 1, '#f8fafc');
+    px(g, 34, 24, 4, 1, '#f8fafc');
+
+    // Mào đèn TAXI phát sáng trên nóc (Taxi Mai Linh / Tiên Sa)
+    if (isTaxi) {
+      px(g, 28, 5, 12, 5, out);
+      px(g, 29, 6, 10, 3, '#fef08a');
+      px(g, 31, 7, 6, 1, '#dc2626');
+    }
+
+    // Đèn pha Halogen/LED trước & cụm đèn hậu đỏ ruby sau
+    px(g, 63, 23, 4, 4, '#fef9c3');
+    px(g, 65, 24, 2, 2, '#ffffff');
+    px(g, 62, 28, 4, 2, '#f59e0b');
+    px(g, 4, 22, 3, 5, '#ef4444');
+    px(g, 5, 23, 2, 2, '#fca5a5');
+
+    // Hốc bánh xe tối & mâm hợp kim đúc 5 chấu
+    for (const wx of [13, 47]) {
+      px(g, wx - 1, 27, 14, 8, out);
+      px(g, wx + 2, 28, 8, 12, out);
+      px(g, wx, 30, 12, 8, out);
+      px(g, wx + 2, 30, 8, 8, '#334155');
+      px(g, wx + 3, 31, 6, 6, '#e2e8f0');
+      px(g, wx + 5, 33, 2, 2, '#475569');
+    }
+    return c;
+  }
+
+  function buildCarVertical(bodyCol, roofCol, darkCol, isTaxi, goingDown) {
+    const { c, g } = makeCanvas(44, 66);
+    const out = '#181c28';
+
+    drawSoftShadow(g, 22, 36, 17, 27);
+
+    // 4 bánh xe nhô nhẹ 2 bên hông
+    for (const wy of [12, 43]) {
+      px(g, 5, wy, 4, 11, out);
+      px(g, 35, wy, 4, 11, out);
+    }
+
+    // Thân xe bo tròn khí động học
+    px(g, 9, 5, 26, 55, out);
+    px(g, 7, 8, 30, 49, out);
+    px(g, 9, 7, 26, 51, bodyCol);
+    px(g, 9, 9, 5, 47, roofCol);  // Cạnh trái bắt sáng
+    px(g, 30, 9, 5, 47, darkCol); // Cạnh phải đổ bóng khối
     // Gương chiếu hậu 2 bên
-    px(g, 5, down ? 28 : 22, 4, 4, out);
-    px(g, 33, down ? 28 : 22, 4, 4, out);
+    px(g, 4, 22, 4, 4, out);
+    px(g, 5, 23, 2, 2, roofCol);
+    px(g, 36, 22, 4, 4, out);
+    px(g, 37, 23, 2, 2, darkCol);
 
-    // Thân xe bo tròn 4 góc
-    px(g, 9, 6, 24, 50, out);
-    px(g, 8, 9, 26, 44, out);
-    px(g, 10, 8, 22, 46, bodyMain);
-    px(g, 10, 50, 22, 4, bodyDark);
-
-    // Nóc xe ở giữa + Kính chắn gió trước & Kính sau
-    px(g, 11, 16, 20, 28, out);
-    if (down) {
-      // Đang chạy xuống Nam: Nắp capo phía dưới, kính chắn gió rộng có phản quang, lưới tản nhiệt & 2 đèn pha
-      px(g, 12, 17, 18, 5, '#7dd3fc');  // Kính hậu
-      px(g, 12, 22, 18, 12, bodyTop);   // Nóc xe
-      px(g, 12, 34, 18, 8, '#bae6fd');  // Kính chắn gió lớn
-      px(g, 14, 35, 4, 6, '#e0f2fe');   // Vệt bóng kính
-      px(g, 12, 43, 18, 8, bodyMain);   // Nắp capo trước
-      px(g, 15, 50, 12, 3, '#1e293b');  // Lưới tản nhiệt + biển số trắng
-      px(g, 18, 52, 6, 2, '#f8fafc');
-      px(g, 10, 49, 4, 3, '#fef08a');   // Đèn pha trái
-      px(g, 28, 49, 4, 3, '#fef08a');   // Đèn pha phải
+    if (goingDown) {
+      // Kính chắn gió trước rộng có vệt lóa sáng + nóc xe + kính hậu
+      px(g, 11, 28, 22, 12, out);
+      px(g, 12, 29, 20, 10, '#38bdf8');
+      px(g, 14, 30, 6, 3, '#e0f2fe');
+      px(g, 17, 33, 4, 3, '#e0f2fe');
+      px(g, 11, 15, 22, 14, roofCol);
+      px(g, 13, 16, 14, 11, 'rgba(255,255,255,0.28)');
+      px(g, 12, 9, 20, 6, '#1e3a5f');
+      // Nắp capo có đường gân + lưới tản nhiệt + 2 đèn pha sáng
+      px(g, 14, 41, 2, 12, darkCol);
+      px(g, 28, 41, 2, 12, darkCol);
+      px(g, 16, 54, 12, 3, '#334155');
+      px(g, 10, 53, 5, 4, '#fef9c3');
+      px(g, 29, 53, 5, 4, '#fef9c3');
+      px(g, 11, 6, 5, 2, '#ef4444');
+      px(g, 28, 6, 5, 2, '#ef4444');
     } else {
-      // Đang chạy lên Bắc: Nhìn thấy cốp sau, cụm đèn hậu đỏ ngang & biển số sau
-      px(g, 12, 14, 18, 7, '#bae6fd');  // Kính trước
-      px(g, 12, 21, 18, 14, bodyTop);   // Nóc xe
-      px(g, 12, 35, 18, 7, '#7dd3fc');  // Kính sau
-      px(g, 12, 42, 18, 8, bodyMain);   // Cốp sau
-      px(g, 10, 49, 6, 3, '#ef4444');   // Đèn hậu trái
-      px(g, 26, 49, 6, 3, '#ef4444');   // Đèn hậu phải
-      px(g, 18, 50, 6, 3, '#f8fafc');   // Biển số
+      px(g, 11, 16, 22, 11, out);
+      px(g, 12, 17, 20, 9, '#38bdf8');
+      px(g, 14, 18, 5, 3, '#e0f2fe');
+      px(g, 11, 26, 22, 15, roofCol);
+      px(g, 13, 27, 14, 12, 'rgba(255,255,255,0.28)');
+      px(g, 11, 41, 22, 8, out);
+      px(g, 12, 42, 20, 6, '#1e3a5f');
+      px(g, 10, 53, 6, 3, '#ef4444');
+      px(g, 28, 53, 6, 3, '#ef4444');
+      px(g, 18, 54, 8, 3, '#f8fafc'); // Biển số trắng
+      px(g, 10, 6, 5, 3, '#fef9c3');
+      px(g, 29, 6, 5, 3, '#fef9c3');
     }
 
     if (isTaxi) {
-      px(g, 16, 26, 10, 5, out);
-      px(g, 17, 27, 8, 3, '#fde047');
+      px(g, 16, 24, 12, 5, out);
+      px(g, 17, 25, 10, 3, '#fef08a');
+      px(g, 19, 26, 6, 1, '#dc2626');
     }
     return c;
   }
 
-  // ===== 6. TƯỢNG ĐÀI BÁC HỒ CHÍ MINH UY NGHIÊM HIỀN TỪ TRÊN BỆ ĐÁ HOA CƯƠNG ĐỎ (64x80 PIXEL) =====
-  function buildUncleHoMonument() {
-    const { c, g } = makeCanvas(64, 80);
-    const out = '#181c28';
-
-    // Bóng đổ mềm dưới chân bệ tượng
-    g.fillStyle = 'rgba(15, 23, 42, 0.28)';
-    g.beginPath();
-    g.ellipse(32, 72, 26, 6, 0, 0, Math.PI * 2);
-    g.fill();
-
-    // Bậc tam cấp đá xám trắng phía dưới
-    px(g, 8, 63, 48, 9, out);
-    px(g, 9, 64, 46, 4, '#e2e8f0');
-    px(g, 9, 68, 46, 3, '#cbd5e1');
-
-    // Thân bệ đá hoa cương đỏ sẫm (Granite đỏ truyền thống Việt Nam)
-    px(g, 14, 40, 36, 25, out);
-    px(g, 15, 41, 34, 23, '#881337');
-    px(g, 16, 42, 32, 4, '#be123c'); // Gờ sáng đỉnh bệ đá
-    px(g, 13, 39, 38, 4, out);
-    px(g, 14, 40, 36, 2, '#fda4af');
-    // Bảng đồng vàng khắc tên Bác trên thân bệ đá
-    px(g, 20, 48, 24, 9, '#451a03');
-    px(g, 21, 49, 22, 7, '#fbbf24');
-    px(g, 23, 51, 18, 1, '#92400e');
-    px(g, 25, 53, 14, 1, '#92400e');
-
-    // 2 Chậu hoa sen / cúc vàng rực rỡ đặt hai bên bậc tam cấp
-    for (const fx of [7, 45]) {
-      px(g, fx + 1, 57, 10, 8, out);
-      px(g, fx + 2, 58, 8, 6, '#b45309'); // Chậu gốm đỏ
-      px(g, fx, 51, 12, 7, '#15803d');     // Lá xanh
-      px(g, fx + 1, 49, 4, 4, '#facc15');  // Hoa cúc vàng
-      px(g, fx + 6, 48, 4, 4, '#ef4444');  // Hoa đỏ
-      px(g, fx + 4, 52, 4, 3, '#fde047');
-    }
-
-    // TƯỢNG BÁC HỒ CHÍ MINH (chất liệu thạch cao trắng ngà / đồng sáng trang trọng, mặc áo đại cán Kaki, giơ tay phải vẫy chào các cháu học sinh!)
-    const bronzeLight = '#fef3c7';
-    const bronzeMain = '#fde68a';
-    const bronzeShade = '#d97706';
-
-    // Thân áo kaki đứng trang nghiêm
-    px(g, 21, 19, 21, 21, out);
-    px(g, 22, 20, 19, 19, bronzeMain);
-    px(g, 22, 20, 9, 18, bronzeLight); // Ánh nắng chiếu vai phải
-    px(g, 36, 24, 5, 15, bronzeShade); // Đổ bóng tà áo
-    // Cổ áo đại cán & hàng cúc giữa ngực
-    px(g, 28, 20, 7, 3, bronzeShade);
-    px(g, 31, 23, 2, 14, bronzeShade);
-    // Túi áo ngực
-    px(g, 24, 25, 5, 4, bronzeShade);
-    px(g, 25, 26, 3, 3, bronzeLight);
-
-    // Cánh tay phải Bác Hồ giơ cao vẫy chào thân thương!
-    px(g, 16, 11, 7, 13, out);
-    px(g, 17, 12, 5, 11, bronzeLight);
-    px(g, 17, 8, 5, 5, out);
-    px(g, 18, 9, 3, 4, '#fffbeb'); // Bàn tay vẫy chào
-
-    // Cánh tay trái buông tự nhiên bên hông
-    px(g, 40, 21, 5, 14, out);
-    px(g, 41, 22, 3, 11, bronzeMain);
-
-    // Đầu Bác Hồ: Vầng trán cao rộng, mái tóc bạc trắng hai bên thái dương, đôi mắt hiền từ & chòm râu bạc dài trước ngực!
-    px(g, 24, 4, 15, 16, out);
-    px(g, 23, 6, 17, 11, out);
-    // Tóc bạc trắng phía trên & hai bên mai
-    px(g, 24, 5, 15, 4, '#ffffff');
-    px(g, 24, 8, 3, 6, '#f8fafc');
-    px(g, 36, 8, 3, 6, '#f1f5f9');
-    // Vầng trán cao & khuôn mặt hiền hậu
-    px(g, 26, 7, 11, 10, bronzeLight);
-    px(g, 28, 11, 2, 2, '#78350f'); // Đôi mắt hiền từ
-    px(g, 33, 11, 2, 2, '#78350f');
-    // Chòm râu bạc dài đặc trưng của Bác Hồ rủ xuống cổ áo!
-    px(g, 27, 15, 9, 3, '#ffffff');
-    px(g, 28, 18, 7, 4, '#f8fafc');
-    px(g, 29, 22, 5, 3, '#e2e8f0');
-
-    return c;
+  function buildCar(bodyCol, roofCol, darkCol, isTaxi, orient) {
+    if (orient === 'right') return buildCarHorizontal(bodyCol, roofCol, darkCol, isTaxi, true);
+    if (orient === 'left') return buildCarHorizontal(bodyCol, roofCol, darkCol, isTaxi, false);
+    if (orient === 'down') return buildCarVertical(bodyCol, roofCol, darkCol, isTaxi, true);
+    return buildCarVertical(bodyCol, roofCol, darkCol, isTaxi, false);
   }
 
   function buildPlayerFrame() {
-    const { c, g } = makeCanvas(32, 36);
-    px(g, 10, 6, 12, 24, '#f8fafc');
+    const { c, g } = makeCanvas();
+    px(g, 10, 8, 12, 20, '#ffffff');
+    return c;
+  }
+
+  // ===== 6. NỘI THẤT BẾP GIA ĐÌNH VIỆT NAM SẮC NÉT =====
+  function buildHomeFridge() {
+    const { c, g } = makeCanvas(40, 68);
+    const out = '#181c28';
+    px(g, 3, 62, 35, 5, 'rgba(15, 23, 42, 0.22)');
+    px(g, 3, 2, 34, 62, out);
+    px(g, 4, 3, 32, 5, '#f8fafc');
+    px(g, 4, 8, 32, 18, '#e2e8f0');
+    px(g, 5, 9, 28, 16, '#f1f5f9');
+    px(g, 32, 12, 2, 10, '#64748b');
+    px(g, 4, 26, 32, 2, out);
+    px(g, 4, 28, 32, 1, '#94a3b8');
+    px(g, 4, 29, 32, 32, '#e2e8f0');
+    px(g, 5, 30, 28, 30, '#f8fafc');
+    px(g, 32, 33, 2, 15, '#64748b');
+    px(g, 4, 61, 32, 2, '#475569');
+    px(g, 5, 63, 5, 2, out);
+    px(g, 30, 63, 5, 2, out);
+    px(g, 10, 14, 7, 7, '#fef08a');
+    px(g, 13, 13, 2, 2, '#ef4444');
+    px(g, 19, 36, 8, 6, '#bae6fd');
+    px(g, 22, 35, 2, 2, '#22c55e');
+    return c;
+  }
+
+  function buildKitchenCounter() {
+    const { c, g } = makeCanvas(104, 58);
+    const out = '#181c28';
+    px(g, 2, 53, 100, 4, 'rgba(15, 23, 42, 0.2)');
+    px(g, 2, 10, 100, 6, out);
+    px(g, 3, 11, 98, 4, '#cbd5e1');
+    px(g, 2, 15, 100, 15, out);
+    px(g, 3, 16, 98, 12, '#f1f5f9');
+    px(g, 3, 28, 98, 2, '#94a3b8');
+    px(g, 2, 30, 100, 24, out);
+    px(g, 3, 31, 98, 20, '#c89b6e');
+    px(g, 3, 50, 98, 3, '#7c5333');
+    for (const cx of [5, 37, 69]) {
+      px(g, cx, 32, 30, 17, '#8c5e3c');
+      px(g, cx + 1, 33, 13, 15, '#d7ad82');
+      px(g, cx + 16, 33, 13, 15, '#d7ad82');
+      px(g, cx + 11, 39, 2, 4, '#475569');
+      px(g, cx + 17, 39, 2, 4, '#475569');
+    }
+    px(g, 8, 17, 24, 10, '#475569');
+    px(g, 9, 18, 22, 8, '#94a3b8');
+    px(g, 10, 20, 20, 6, '#cbd5e1');
+    px(g, 19, 22, 2, 2, '#334155');
+    px(g, 19, 6, 3, 12, out);
+    px(g, 20, 7, 1, 10, '#f8fafc');
+    px(g, 16, 6, 5, 3, out);
+    px(g, 17, 7, 3, 1, '#f8fafc');
+    px(g, 34, 12, 4, 6, '#0284c7');
+    px(g, 35, 10, 2, 2, '#f8fafc');
+
+    px(g, 45, 11, 16, 14, out);
+    px(g, 46, 15, 14, 9, '#f8fafc');
+    px(g, 46, 12, 14, 4, '#e11d48');
+    px(g, 51, 10, 4, 2, '#f8fafc');
+    px(g, 51, 18, 4, 3, '#cbd5e1');
+    px(g, 52, 19, 2, 1, '#f97316');
+
+    px(g, 68, 17, 29, 10, out);
+    px(g, 69, 18, 27, 8, '#1e293b');
+    px(g, 72, 20, 8, 4, '#475569');
+    px(g, 74, 21, 4, 2, '#ef4444');
+    px(g, 83, 11, 12, 12, out);
+    px(g, 84, 14, 10, 8, '#cbd5e1');
+    px(g, 84, 12, 10, 3, '#f8fafc');
+    px(g, 88, 10, 2, 2, out);
+    px(g, 81, 15, 2, 3, out);
+    px(g, 95, 15, 2, 3, out);
     return c;
   }
 
@@ -551,38 +625,40 @@ window.GameSprites = (() => {
 
   const parkedBicycle = buildParkedBicycle();
   const uncleHoStatue = buildUncleHoMonument();
+  const homeFridge = buildHomeFridge();
+  const kitchenCounter = buildKitchenCounter();
 
   const motorbikes = {
     parked: {
-      '#d62828': buildParkedMotorbike('#e11d48', '#9f1239', 'right'),
-      '#2a9d8f': buildParkedMotorbike('#0d9488', '#115e59', 'left'),
-      '#264653': buildParkedMotorbike('#2563eb', '#1e40af', 'left'),
-      '#e9c46a': buildParkedMotorbike('#f59e0b', '#b45309', 'right')
+      '#d62828': buildParkedMotorbike('#e11d48', '#9f1239', '#fda4af', true),
+      '#2a9d8f': buildParkedMotorbike('#0d9488', '#115e59', '#5eead4', false),
+      '#264653': buildParkedMotorbike('#2563eb', '#1e3a8a', '#93c5fd', false),
+      '#e9c46a': buildParkedMotorbike('#f59e0b', '#b45309', '#fde68a', true)
     },
     moving: [
       {
-        right: buildMotorbikeWithRider('#e11d48', '#9f1239', '#3b82f6', '#1d4ed8', '#f8fafc', 'right'),
-        left: buildMotorbikeWithRider('#e11d48', '#9f1239', '#3b82f6', '#1d4ed8', '#f8fafc', 'left'),
-        down: buildMotorbikeWithRider('#e11d48', '#9f1239', '#3b82f6', '#1d4ed8', '#f8fafc', 'down'),
-        up: buildMotorbikeWithRider('#e11d48', '#9f1239', '#3b82f6', '#1d4ed8', '#f8fafc', 'up')
+        right: buildMotorbikeWithRider('#e11d48', '#9f1239', '#fda4af', '#3b82f6', '#1d4ed8', '#f8fafc', 'right'),
+        left: buildMotorbikeWithRider('#e11d48', '#9f1239', '#fda4af', '#3b82f6', '#1d4ed8', '#f8fafc', 'left'),
+        down: buildMotorbikeWithRider('#e11d48', '#9f1239', '#fda4af', '#3b82f6', '#1d4ed8', '#f8fafc', 'down'),
+        up: buildMotorbikeWithRider('#e11d48', '#9f1239', '#fda4af', '#3b82f6', '#1d4ed8', '#f8fafc', 'up')
       },
       {
-        right: buildMotorbikeWithRider('#0d9488', '#115e59', '#f59e0b', '#b45309', '#1e293b', 'right'),
-        left: buildMotorbikeWithRider('#0d9488', '#115e59', '#f59e0b', '#b45309', '#1e293b', 'left'),
-        down: buildMotorbikeWithRider('#0d9488', '#115e59', '#f59e0b', '#b45309', '#1e293b', 'down'),
-        up: buildMotorbikeWithRider('#0d9488', '#115e59', '#f59e0b', '#b45309', '#1e293b', 'up')
+        right: buildMotorbikeWithRider('#0d9488', '#115e59', '#5eead4', '#f59e0b', '#b45309', '#1e293b', 'right'),
+        left: buildMotorbikeWithRider('#0d9488', '#115e59', '#5eead4', '#f59e0b', '#b45309', '#1e293b', 'left'),
+        down: buildMotorbikeWithRider('#0d9488', '#115e59', '#5eead4', '#f59e0b', '#b45309', '#1e293b', 'down'),
+        up: buildMotorbikeWithRider('#0d9488', '#115e59', '#5eead4', '#f59e0b', '#b45309', '#1e293b', 'up')
       },
       {
-        right: buildMotorbikeWithRider('#1d4ed8', '#1e3a8a', '#f8fafc', '#cbd5e1', '#ef4444', 'right'),
-        left: buildMotorbikeWithRider('#1d4ed8', '#1e3a8a', '#f8fafc', '#cbd5e1', '#ef4444', 'left'),
-        down: buildMotorbikeWithRider('#1d4ed8', '#1e3a8a', '#f8fafc', '#cbd5e1', '#ef4444', 'down'),
-        up: buildMotorbikeWithRider('#1d4ed8', '#1e3a8a', '#f8fafc', '#cbd5e1', '#ef4444', 'up')
+        right: buildMotorbikeWithRider('#2563eb', '#1e3a8a', '#93c5fd', '#f8fafc', '#cbd5e1', '#ef4444', 'right'),
+        left: buildMotorbikeWithRider('#2563eb', '#1e3a8a', '#93c5fd', '#f8fafc', '#cbd5e1', '#ef4444', 'left'),
+        down: buildMotorbikeWithRider('#2563eb', '#1e3a8a', '#93c5fd', '#f8fafc', '#cbd5e1', '#ef4444', 'down'),
+        up: buildMotorbikeWithRider('#2563eb', '#1e3a8a', '#93c5fd', '#f8fafc', '#cbd5e1', '#ef4444', 'up')
       },
       {
-        right: buildMotorbikeWithRider('#475569', '#334155', '#10b981', '#047857', '#fde047', 'right'),
-        left: buildMotorbikeWithRider('#475569', '#334155', '#10b981', '#047857', '#fde047', 'left'),
-        down: buildMotorbikeWithRider('#475569', '#334155', '#10b981', '#047857', '#fde047', 'down'),
-        up: buildMotorbikeWithRider('#475569', '#334155', '#10b981', '#047857', '#fde047', 'up')
+        right: buildMotorbikeWithRider('#475569', '#334155', '#94a3b8', '#10b981', '#047857', '#fde047', 'right'),
+        left: buildMotorbikeWithRider('#475569', '#334155', '#94a3b8', '#10b981', '#047857', '#fde047', 'left'),
+        down: buildMotorbikeWithRider('#475569', '#334155', '#94a3b8', '#10b981', '#047857', '#fde047', 'down'),
+        up: buildMotorbikeWithRider('#475569', '#334155', '#94a3b8', '#10b981', '#047857', '#fde047', 'up')
       }
     ],
     bicycles: {
@@ -590,31 +666,43 @@ window.GameSprites = (() => {
       left: buildBicycleWithStudent('left')
     },
     cars: [
-      // Taxi Mai Linh xanh lá đặc trưng Đà Nẵng
+      // 0: Taxi Mai Linh xanh lá đặc trưng Đà Nẵng
       {
         right: buildCar('#16a34a', '#4ade80', '#14532d', true, 'right'),
         left: buildCar('#16a34a', '#4ade80', '#14532d', true, 'left'),
         down: buildCar('#16a34a', '#4ade80', '#14532d', true, 'down'),
         up: buildCar('#16a34a', '#4ade80', '#14532d', true, 'up')
       },
-      // Taxi Tiên Sa màu vàng đặc trưng Đà Nẵng!
+      // 1: Taxi Tiên Sa vàng đặc trưng Đà Nẵng
       {
-        right: buildCar('#eab308', '#fde047', '#854d0e', true, 'right'),
-        left: buildCar('#eab308', '#fde047', '#854d0e', true, 'left'),
-        down: buildCar('#eab308', '#fde047', '#854d0e', true, 'down'),
-        up: buildCar('#eab308', '#fde047', '#854d0e', true, 'up')
+        right: buildCar('#eab308', '#fef08a', '#854d0e', true, 'right'),
+        left: buildCar('#eab308', '#fef08a', '#854d0e', true, 'left'),
+        down: buildCar('#eab308', '#fef08a', '#854d0e', true, 'down'),
+        up: buildCar('#eab308', '#fef08a', '#854d0e', true, 'up')
       },
-      // Ô tô gia đình Sedan trắng bạc hiện đại
+      // 2: Ô tô gia đình trắng ngọc trai hiện đại
       {
-        right: buildCar('#cbd5e1', '#f8fafc', '#475569', false, 'right'),
-        left: buildCar('#cbd5e1', '#f8fafc', '#475569', false, 'left'),
-        down: buildCar('#cbd5e1', '#f8fafc', '#475569', false, 'down'),
-        up: buildCar('#cbd5e1', '#f8fafc', '#475569', false, 'up')
+        right: buildCar('#cbd5e1', '#f8fafc', '#64748b', false, 'right'),
+        left: buildCar('#cbd5e1', '#f8fafc', '#64748b', false, 'left'),
+        down: buildCar('#cbd5e1', '#f8fafc', '#64748b', false, 'down'),
+        up: buildCar('#cbd5e1', '#f8fafc', '#64748b', false, 'up')
+      },
+      // 3: Ô tô Sedan xanh biển sâu sang trọng
+      {
+        right: buildCar('#2563eb', '#60a5fa', '#1e3a8a', false, 'right'),
+        left: buildCar('#2563eb', '#60a5fa', '#1e3a8a', false, 'left'),
+        down: buildCar('#2563eb', '#60a5fa', '#1e3a8a', false, 'down'),
+        up: buildCar('#2563eb', '#60a5fa', '#1e3a8a', false, 'up')
       }
-    ]
+    ],
+    parkedCars: {
+      white: buildCarHorizontal('#cbd5e1', '#f8fafc', '#64748b', false, false),
+      blue: buildCarHorizontal('#2563eb', '#60a5fa', '#1e3a8a', false, true),
+      red: buildCarHorizontal('#dc2626', '#f87171', '#7f1d1d', false, false)
+    }
   };
 
   const playerFrames = { down: [buildPlayerFrame()], up: [buildPlayerFrame()], left: [buildPlayerFrame()], right: [buildPlayerFrame()] };
 
-  return { tiles, parkedBicycle, uncleHoStatue, motorbikes, playerFrames };
+  return { tiles, parkedBicycle, uncleHoStatue, homeFridge, kitchenCounter, motorbikes, playerFrames };
 })();

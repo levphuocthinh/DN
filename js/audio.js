@@ -64,6 +64,12 @@ window.GameAudio = (() => {
       case 'door':
         playTone(300, 0.09, 'triangle', 0.055, 210);
         break;
+      case 'horn_hit':
+        // Tiếng còi xe "bíp bíp!" gấp gáp + tiếng phanh thắng khi va chạm ngoài đường
+        playTone(440, 0.11, 'sawtooth', 0.075);
+        setTimeout(() => playTone(520, 0.14, 'sawtooth', 0.075), 95);
+        setTimeout(() => playTone(130, 0.18, 'triangle', 0.09, 75), 140);
+        break;
     }
   }
 

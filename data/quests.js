@@ -22,23 +22,23 @@ window.GameQuests = {
       return {
         type: 'main',
         title: 'Đi học tại Trường THCS Nguyễn Huệ (134 Quang Trung)',
-        short: 'Đi xuống Ngã tư Quang Trung → rẽ phải vào Trường Nguyễn Huệ → vào Lớp 9/1 gặp Cô Hà',
-        detail: 'Từ đầu kiệt đi ra đường Nguyễn Thị Minh Khai, đi xuống Ngã tư Quang Trung rồi rẽ sang hướng Tây (bên trái) để vào cổng Trường THCS Nguyễn Huệ (134 Quang Trung). Bước vào cửa Lớp 9/1 (bên trái dãy nhà học) để điểm danh với Cô Hà!'
+        short: 'Đi tới Cổng Trường 134 Quang Trung → vào sân trường → tìm Lớp 9/1 (dãy mái đỏ phía Bắc)',
+        detail: 'Từ đầu kiệt đi ra đường Nguyễn Thị Minh Khai, xuống Ngã tư Quang Trung rồi rẽ phải tới Cổng Trường THCS Nguyễn Huệ (134 Quang Trung). Bước qua cổng để vào Đại khuôn viên trường, sau đó lên dãy phòng học mái đỏ phía Bắc vào Lớp 9/1 gặp Cô Hà!'
       };
     }
     if (!state.flags.solved_librarian_note) {
       return {
         type: 'side',
         title: 'Nhiệm vụ phụ: Lời đồn Cô Thủ Thư Nguyễn Huệ',
-        short: 'Vào Phòng Thư Viện (cửa phải dãy nhà học) tìm kệ sổ lưu niệm cũ',
-        detail: 'Học sinh trường Nguyễn Huệ xôn xao lời đồn về "Cô Thủ Thư". Hãy bước vào Phòng Thư Viện (cửa bên phải dãy phòng học) và kiểm tra kệ sổ lưu niệm cũ ở góc cuối phòng!'
+        short: 'Qua dãy nhà mái xanh phía Đông sân trường → vào Phòng Thư Viện tìm kệ sổ cũ',
+        detail: 'Học sinh trường Nguyễn Huệ xôn xao lời đồn về "Cô Thủ Thư". Trong khuôn viên trường, hãy đi sang góc Đông-Bắc (dãy nhà mái xanh rợp bóng cây) để bước vào Phòng Thư Viện và kiểm tra kệ sổ lưu niệm cũ!'
       };
     }
     return {
       type: 'main',
-      title: 'Khám phá khu phố Hải Châu & THCS Nguyễn Huệ',
-      short: 'Tự do trò chuyện với các NPC, ghé Xôi Gà Bà Hoa, Cửa Ngõ Café, XIU Café & sân trường',
-      detail: 'Bạn đã hoàn thành buổi học đầu tiên ở Lớp 9/1 và khám phá sự thật về lời đồn Thư viện Nguyễn Huệ! Hãy tự do dạo phố, mua Xôi Gà Bà Hoa (37A NTMK) hoặc trò chuyện với mọi người.'
+      title: 'Khám phá Khu phố Hải Châu, Nhà hàng xóm & THCS Nguyễn Huệ',
+      short: 'Ghé thăm nhà Hùng, nhà Bác Bảy, nhà Khánh, Căng tin trường & dạo phố Đà Nẵng',
+      detail: 'Bạn đã hoàn thành buổi học đầu tiên ở Lớp 9/1 và giải mã lời đồn Thư viện Nguyễn Huệ! Hãy tự do ghé thăm nhà hàng xóm, khám phá sân bóng rổ, Phòng Hội Đồng, Lớp 9/2 và khu phố Hải Châu.'
     };
   }
 };

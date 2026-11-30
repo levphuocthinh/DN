@@ -242,10 +242,184 @@ window.GameDialogues = {
 
       case 'sign_school_gate':
         return {
-          speaker: 'Cổng Trường THCS Nguyễn Huệ',
+          speaker: 'Cổng Trường THCS Nguyễn Huệ (134 Quang Trung)',
           lines: [
-            'TRƯỜNG TRUNG HỌC CƠ SỞ NGUYỄN HUỆ — Địa chỉ: 134 Quang Trung, phường Thạch Thang, quận Hải Châu, TP. Đà Nẵng.',
-            'Phía trong cổng là sân trường rợp bóng phượng vĩ, Tượng đài Quang Trung, dãy phòng học Lớp 9/1 và Thư Viện.'
+            'TRƯỜNG TRUNG HỌC CƠ SỞ NGUYỄN HUỆ — Địa chỉ: 134 Quang Trung, quận Hải Châu, TP. Đà Nẵng.',
+            'Bước thẳng vào cổng để chuyển cảnh sang Đại khuôn viên trường (gồm Dãy học mái đỏ, Dãy thư viện mái xanh, Sân bóng rổ, Nhà đa năng, Căng tin & Lễ đài Bác Hồ)!'
+          ]
+        };
+
+      // ===== 3 NGÔI NHÀ DÂN HÀNG XÓM (MỖI NHÀ NỘI THẤT & CÂU CHUYỆN RIÊNG!) =====
+      case 'npc_comai_hung':
+        if (!state.flags.visited_comai_gift) {
+          return {
+            speaker: 'Cô Mai (Mẹ của Hùng — 45 Kiệt NTMK)',
+            lines: [
+              `Ôi ${playerName} qua nhà chơi đó hả con! Thằng Hùng mới chạy ra đầu kiệt đợi con đi học rồi.`,
+              'Ba mẹ con đi công trình xa, ở nhà một mình thiếu gì cứ chạy qua bấm chuông gọi cô Mai nghen! Nè, cầm lấy hộp sữa tươi cô mới mua uống cho khỏe!'
+            ],
+            effect: {
+              setFlag: 'visited_comai_gift',
+              addTheLuc: 10,
+              addTinhThan: 5,
+              toast: 'Cô Mai tặng hộp sữa mát (+10 Thể lực, +5 Tinh thần)!'
+            }
+          };
+        }
+        return {
+          speaker: 'Cô Mai (Mẹ của Hùng)',
+          lines: [
+            `Chiều tối học bài buồn thì rủ thằng Hùng qua học nhóm nha ${playerName}, cuối tuần cô nấu mì Quảng ếch đãi hai đứa!`
+          ]
+        };
+
+      case 'hung_pc_desk':
+        return {
+          speaker: 'Góc Máy Tính & Kệ Truyện Của Hùng',
+          lines: [
+            'Bộ máy tính bàn màn hình phẳng của Hùng đang mở dở tài liệu ôn thi Tiếng Anh lớp 9... kèm mấy tập truyện Doraemon và Conan xếp đầy kệ bên cạnh!'
+          ]
+        };
+
+      case 'npc_babay':
+        return {
+          speaker: 'Bà Bảy (Nhà số 82 Nguyễn Thị Minh Khai)',
+          lines: [
+            `Vào nhà uống ngụm nước chè xanh cho mát đi ${playerName}! Ông Bảy nhà bà mới đi tuần khu phố ngoài ngã tư Quang Trung rồi.`,
+            'Ngôi nhà gỗ này vợ chồng bà ở từ hồi đường Nguyễn Thị Minh Khai còn vắng xe. Nhìn tụi nhỏ xóm mình lớn nhanh, đứa nào cũng chăm ngoan sắp thi lên cấp 3 Phan Châu Trinh, Trần Phú mà bà mừng!'
+          ],
+          effect: { addTinhThan: 3 }
+        };
+
+      case 'bacbay_altar_shelf':
+        return {
+          speaker: 'Tủ Sách Xưa & Kỷ Vật Đà Nẵng',
+          lines: [
+            'Trên kệ gỗ lim bóng loáng là những bức ảnh đen trắng chụp Cầu Quay Sông Hàn ngày khánh thành năm 2000 và bằng khen "Gia Đình Văn Hóa Quận Hải Châu".'
+          ]
+        };
+
+      case 'npc_chuhoang_khanh':
+        return {
+          speaker: 'Chú Hoàng (Bố của Lớp trưởng Khánh — Kỹ sư cầu đường)',
+          lines: [
+            `Chào ${playerName}, bạn cùng lớp 9/1 với con bé Khánh nhà chú phải không?`,
+            'Con bé Khánh nhắc tên cháu suốt! Muốn thi đỗ THPT Phan Châu Trinh thì môn Toán phải trình bày thật chặt chẽ từng bước lập luận nhé. Khi nào cần hỏi bài hình học cứ ghé nhà chú!'
+          ],
+          effect: { addHocLuc: 2 }
+        };
+
+      case 'khanh_study_board':
+        return {
+          speaker: 'Bảng Tự Học Tại Gia Của Khánh',
+          lines: [
+            'Chiếc bảng xanh treo trong góc học tập của lớp trưởng Khánh ghi kín lịch ôn luyện 3 môn Toán – Văn – Anh và danh sách các trường THPT mơ ước tại Đà Nẵng.'
+          ]
+        };
+
+      // ===== CÁC QUÁN XÁ MỚI KHU TÂY QUANG TRUNG & TRONG KHUÔN VIÊN LỚN THCS NGUYỄN HUỆ =====
+      case 'npc_dinam_miquang':
+        return {
+          speaker: 'Dì Năm (Mì Quảng Phú Chiêm - Kiệt Quang Trung)',
+          lines: [
+            `Mì Quảng gà trứng bánh tráng mè giòn rụm nóng hổi đây ${playerName} ơi! Ăn một tô là học suốt 5 tiết sáng không biết đói luôn!`
+          ],
+          choices: [
+            {
+              label: '🍜 Ăn 1 tô Mì Quảng Gà Trứng (20.000đ -> +25 Thể lực, +10 Tinh thần)',
+              effect: { buyPrice: 20000, addTheLuc: 25, addTinhThan: 10, toast: 'Đã thưởng thức Mì Quảng Đà Nẵng (+25 Thể lực, +10 Tinh thần)!' },
+              reply: 'Thêm rau sống Trà Quế với trái ớt xanh giòn tan đúng vị Đà Nẵng luôn nha con!'
+            },
+            {
+              label: '👋 "Dạ để trưa tan học con ghé ăn ạ!"',
+              effect: {},
+              reply: 'Ừ đi học giỏi nha con!'
+            }
+          ]
+        };
+
+      case 'npc_cafeyen':
+        return {
+          speaker: 'Chị Nhi (Tiệm Cà Phê Yên - Hẻm Quang Trung)',
+          lines: [
+            'Góc sân nhỏ rợp bóng cây bên hông trường THCS Nguyễn Huệ này yên bình lắm, nhiều thầy cô giáo của trường cũng hay ghé uống trà hoa cúc mỗi sáng đó em!'
+          ]
+        };
+
+      case 'npc_cotu_canteen':
+        return {
+          speaker: 'Cô Tư (Căng Tin Trường THCS Nguyễn Huệ)',
+          lines: [
+            `Ra chơi đói bụng chưa ${playerName}? Căng tin trường mới nướng mẻ Bánh mì que pate cay Đà Nẵng thơm lừng với sữa đậu nành đá mát lạnh nè!`
+          ],
+          choices: [
+            ...['banh_mi_que', 'sua_dau_nanh'].map(id => {
+              const item = window.GameItems[id];
+              return {
+                label: item.name + ' mang theo · ' + item.price.toLocaleString('vi-VN') + 'đ',
+                effect: { buyPrice: item.price, giveItem: id, toast: 'Đã cất ' + item.name.toLowerCase() + ' vào cặp.' },
+                reply: 'Của con đây. Đi chậm thôi kẻo làm rơi nha!'
+              };
+            }),
+            {
+              label: 'Ăn tại chỗ: bánh mì que + sữa đậu nành (10.000đ -> +15 Thể lực, +8 Tinh thần)',
+              effect: { buyPrice: 10000, addTheLuc: 15, addTinhThan: 8, toast: 'Đã ăn Bánh mì que Căng tin (+15 Thể lực, +8 Tinh thần)!' },
+              reply: 'Nóng giòn rụm luôn đó con, ăn lẹ kẻo đánh trống vô tiết tiếp theo nghen!'
+            },
+            {
+              label: '😊 "Dạ con ghé thăm cô Tư chút thôi ạ!"',
+              effect: {},
+              reply: 'Ừa ra sân xem mấy bạn lớp 9 thi đấu bóng rổ vui lắm kìa con!'
+            }
+          ]
+        };
+
+      case 'npc_thay_theduc':
+        return {
+          speaker: 'Thầy Sơn (Giáo viên Thể dục THCS Nguyễn Huệ)',
+          lines: [
+            'Một, hai, ba, bốn! Lớp 9 ôn thi căng thẳng mấy cũng phải chạy vài vòng sân bóng rổ hoặc đá cầu giờ ra chơi cho khỏe người nha các em!'
+          ]
+        };
+
+      case 'npc_thay_phuc':
+        return {
+          speaker: 'Thầy Phúc (Phó Hiệu trưởng chuyên môn)',
+          lines: [
+            `Chào em ${playerName}! Học sinh khối 9 năm nay rất có ý thức tự giác.`,
+            'Nhà trường đã mở cửa cả Thư viện ở dãy Đông lẫn các lớp ôn tập ở dãy Bắc để hỗ trợ tối đa cho kỳ thi tuyển sinh lớp 10 sắp tới!'
+          ]
+        };
+
+      case 'npc_bao_92':
+        return {
+          speaker: 'Bảo (Lớp phó học tập Lớp 9/2)',
+          lines: [
+            `Chào ${playerName} lớp 9/1! Đợt thi thử Toán toàn khối sắp tới Lớp 9/2 tụi tớ quyết tâm đua điểm trung bình với Lớp 9/1 của cậu đó nha!`
+          ]
+        };
+
+      case 'npc_ngoc_92':
+        return {
+          speaker: 'Ngọc (Đội văn nghệ Lớp 9/2)',
+          lines: [
+            'Tụi mình đang tập hát bài "Bụi Phấn" để biểu diễn dưới mái vòm sân khấu lớn ngoài sân trường vào lễ chào cờ tuần tới đó!'
+          ]
+        };
+
+      case 'class92_board':
+        return {
+          speaker: 'Bảng Đen Lớp 9/2',
+          lines: [
+            'Trên bảng Lớp 9/2 ghi bài Ngữ Văn 9: "Phân tích vẻ đẹp hình tượng người lính trong Bài thơ về tiểu đội xe không kính — Phạm Tiến Duật."'
+          ]
+        };
+
+      case 'office_cabinet':
+        return {
+          speaker: 'Tủ Hồ Sơ Tuyển Sinh Lớp 10',
+          lines: [
+            'Các tập hồ sơ đăng ký nguyện vọng 1 & nguyện vọng 2 (THPT Phan Châu Trinh, THPT Trần Phú, THPT Hoàng Hoa Thám...) được xếp ngay ngắn theo từng lớp khối 9.'
           ]
         };
 
@@ -259,7 +433,12 @@ window.GameDialogues = {
         };
 
       // ===== BÊN TRONG LỚP 9/1 =====
+      case 'class_recess':
+        return { speaker: 'Bạn cùng lớp', lines: ['Giờ ra chơi tụi mình hay mang dây xuống gốc phượng. Cậu ra sân thì đếm nhịp giúp với nhé!'] };
       case 'npc_coha':
+        if (state.flags.attended_first_class) {
+          return { speaker: 'Cô Hà', lines: ['Cô đã điểm danh rồi nhé. Giờ ra chơi em có thể ghé thư viện bên dãy nhà mái xanh.'] };
+        }
         return {
           speaker: 'Cô Hà (Giáo viên Chủ nhiệm Lớp 9/1)',
           lines: [
